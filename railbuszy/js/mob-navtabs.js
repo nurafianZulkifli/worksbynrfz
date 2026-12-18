@@ -99,11 +99,15 @@
     var anchor = 0;
     var ticking = false;
     var isMobile = window.innerWidth <= 994;
+    var viewport = window.visualViewport;
 
     function scrollPosition() {
         var root = document.scrollingElement || document.documentElement;
-        var maxScroll = Math.max(0, root.scrollHeight - document.documentElement.clientHeight);
-        return Math.max(0, Math.min(window.scrollY, maxScroll));
+        var useVisualViewport = viewport && viewport.scale === 1;
+        var position = useVisualViewport ? viewport.pageTop : window.scrollY;
+        var height = useVisualViewport ? viewport.height : document.documentElement.clientHeight;
+        var maxScroll = Math.max(0, root.scrollHeight - height);
+        return Math.max(0, Math.min(position, maxScroll));
     }
 
     anchor = scrollPosition();
@@ -130,7 +134,7 @@
         }
     }
 
-    window.addEventListener('scroll', function () {
+    function scheduleUpdate() {
         if (!ticking) {
             window.requestAnimationFrame(function () {
                 onScroll();
@@ -138,7 +142,13 @@
             });
             ticking = true;
         }
-    });
+    }
+
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    if (viewport) {
+        viewport.addEventListener('scroll', scheduleUpdate, { passive: true });
+        viewport.addEventListener('resize', scheduleUpdate, { passive: true });
+    }
 
     window.addEventListener('resize', function () {
         var mobile = window.innerWidth <= 994;

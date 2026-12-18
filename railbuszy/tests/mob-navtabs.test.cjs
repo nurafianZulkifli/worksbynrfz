@@ -6,9 +6,10 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'mob-navtabs.js'), 'utf8');
 
-function createNavigation() {
+function createNavigation(useVisualViewport = false) {
     const classes = new Set();
     const listeners = {};
+    const viewportListeners = {};
     const frames = [];
     const nav = {
         classList: {
@@ -32,6 +33,16 @@ function createNavigation() {
         },
         requestAnimationFrame: callback => frames.push(callback)
     };
+    if (useVisualViewport) {
+        window.visualViewport = {
+            pageTop: 0,
+            height: 800,
+            scale: 1,
+            addEventListener(type, handler) {
+                (viewportListeners[type] ||= []).push(handler);
+            }
+        };
+    }
     vm.runInNewContext(source, {
         document,
         window,
@@ -42,7 +53,14 @@ function createNavigation() {
         isCompact: () => classes.has('labels-hidden'),
         scrollTo(y) {
             window.scrollY = y;
+            if (window.visualViewport) window.visualViewport.pageTop = y;
             (listeners.scroll || []).forEach(handler => handler());
+            while (frames.length) frames.shift()();
+        },
+        moveViewport(y, height = window.visualViewport.height, event = 'scroll') {
+            window.visualViewport.pageTop = y;
+            window.visualViewport.height = height;
+            (viewportListeners[event] || []).forEach(handler => handler());
             while (frames.length) frames.shift()();
         },
         resize(width) {
@@ -101,5 +119,27 @@ test('does not compact on a non-scrollable page during elastic overscroll', () =
     nav.setDocumentHeight(800);
     nav.scrollTo(100);
     nav.scrollTo(-100);
+    assert.equal(nav.isCompact(), false);
+});
+
+test('tracks visual viewport movement and ignores bottom rubber-banding', () => {
+    const nav = createNavigation(true);
+    nav.moveViewport(25, 700);
+    nav.moveViewport(45, 700);
+    assert.equal(nav.isCompact(), true);
+    nav.moveViewport(1300, 700);
+    nav.moveViewport(1370, 700);
+    nav.moveViewport(1300, 700);
+    assert.equal(nav.isCompact(), true);
+    nav.moveViewport(1280, 700);
+    assert.equal(nav.isCompact(), false);
+});
+
+test('responds to visual viewport movement during browser chrome resize', () => {
+    const nav = createNavigation(true);
+    nav.moveViewport(25, 800);
+    nav.moveViewport(45, 760, 'resize');
+    assert.equal(nav.isCompact(), true);
+    nav.moveViewport(25, 800, 'resize');
     assert.equal(nav.isCompact(), false);
 });
