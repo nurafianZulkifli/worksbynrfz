@@ -178,8 +178,6 @@ body.dark-mode #pwa-splash .splash-hero {
 
 .navbar-container .navbar {
     border: 1px solid #dce5eb;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
@@ -193,26 +191,10 @@ body.dark-mode .navbar {
 
 body.dark-mode .navbar-container .navbar {
     border-color: #30444e;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
 }
 
 body.dark-mode .page-header-section {
     background: #0f222c !important;
-}
-
-.wbnrfz_eicw,
-body.dark-mode .wbnrfz_eicw,
-body .ns-backdrop,
-body.dark-mode li.breadcrumb-item a.breadcrumb-back {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-}
-
-.pwa-install-banner {
-    background: linear-gradient(84deg, #51a6be 0%, #354075 100%);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
 }
 
 .nav-link.active {
@@ -1299,8 +1281,6 @@ body.dark-mode .nav-link:hover {
     height: 46px;
     bottom: 60px;
     background-color: #1f84a2;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
     color: #fff;
     text-align: center;
     border-radius: 25px;
@@ -1577,7 +1557,6 @@ body.dark-mode .alerts-indicator-dot {
         max-width: 90vw;
         z-index: 2000;
         background: #fdfdfd;
-        backdrop-filter: none;
         margin: 0;
         border-radius: 50px;
         box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18), 0 1.5px 8px rgba(0, 0, 0, 0.08);
@@ -1590,7 +1569,6 @@ body.dark-mode .alerts-indicator-dot {
 
     body.dark-mode .breadcrumb.breadcrumb-fixed {
         background: #19262e;
-        backdrop-filter: none;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
         position: fixed;
         top: max(20px, env(safe-area-inset-top, 20px));
@@ -2577,5 +2555,76 @@ img[src*="favicon"] {
     nav.mobile-bottom-nav .label,
     nav.mobile-bottom-nav .icon {
         transition: none;
+    }
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .navbar {
+        background-color: #f5faff80;
+    }
+
+    .navbar-container .navbar {
+        border-color: rgba(255, 255, 255, 0.18);
+        -webkit-backdrop-filter: blur(25px) saturate(150%);
+        backdrop-filter: blur(25px) saturate(150%);
+        box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.25), 0 8px 32px rgba(0, 0, 0, 0.14);
+    }
+
+    body.dark-mode .navbar {
+        background: #1f2f388c !important;
+    }
+
+    body.dark-mode .navbar-container .navbar {
+        border-color: rgba(255, 255, 255, 0.07);
+    }
+
+    .overlay {
+        -webkit-backdrop-filter: blur(4px);
+        backdrop-filter: blur(4px);
+    }
+
+    .bz-push-banner {
+        background: rgba(255, 255, 255, 0.92);
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+    }
+
+    body.dark-mode .bz-push-banner {
+        background: rgba(28, 31, 43, 0.95);
+    }
+
+    @media (max-width: 994px) {
+        .breadcrumb.breadcrumb-fixed {
+            background: rgba(253, 253, 253, 0.635);
+            -webkit-backdrop-filter: blur(25px);
+            backdrop-filter: blur(25px);
+        }
+
+        body.dark-mode .breadcrumb.breadcrumb-fixed {
+            background: #19262ec9;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.233), 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .mobile-bottom-nav::before {
+            background: linear-gradient(to top, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0) 100%);
+            -webkit-backdrop-filter: blur(20px);
+            backdrop-filter: blur(20px);
+            -webkit-mask-image: linear-gradient(to top, black 0%, transparent 100%);
+            mask-image: linear-gradient(to top, black 0%, transparent 100%);
+        }
+
+        .mobile-bottom-nav ul {
+            background: rgba(255, 255, 255, 0.48);
+            border-color: rgba(255, 255, 255, 0.18);
+            -webkit-backdrop-filter: blur(40px) saturate(180%);
+            backdrop-filter: blur(40px) saturate(180%);
+            box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.25), 0 8px 32px rgba(0, 0, 0, 0.14);
+        }
+
+        body.dark-mode .mobile-bottom-nav ul {
+            background: #1f2f3899;
+            border-color: rgba(255, 255, 255, 0.07);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
     }
 }

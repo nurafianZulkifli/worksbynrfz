@@ -591,3 +591,15 @@ h2 {
 .search-clear.show {
     display: flex;
 }
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .recent-searches-panel {
+        background: rgba(255, 255, 255, 0.7);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+    }
+
+    body.dark-mode .recent-searches-panel {
+        background: rgba(19, 22, 33, 0.8);
+    }
+}
