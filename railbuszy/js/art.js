@@ -195,7 +195,7 @@ function showBottomTimingsBtn(code) {
     const section = document.getElementById('all-timings-section');
     const link = document.getElementById('all-timings-link');
     if (!section || !link || !code || !code.trim()) return;
-    link.href = getBasePath() + 'buszy/first-last.html?BusStopCode=' + encodeURIComponent(code.trim());
+    link.href = './first-last.html?BusStopCode=' + encodeURIComponent(code.trim());
     section.style.display = '';
 }
 
@@ -207,7 +207,7 @@ function hideBottomTimingsBtn() {
 function updateBottomTimingsBtn(code) {
     const link = document.getElementById('all-timings-link');
     if (link && code && code.trim()) {
-        link.href = getBasePath() + 'buszy/first-last.html?BusStopCode=' + encodeURIComponent(code.trim());
+        link.href = './first-last.html?BusStopCode=' + encodeURIComponent(code.trim());
     }
 }
 
@@ -366,7 +366,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // a client.navigate() that dropped params, or a postMessage redirect chain).
     if ('caches' in window && !new URLSearchParams(window.location.search).get('BusStopCode')) {
         try {
-            const cache = await caches.open('buszy-notif-pending');
+            const cache = await caches.open('railbuszy-notif-pending');
             const resp = await cache.match('pending-nav');
             if (resp) {
                 const pending = await resp.json();
@@ -716,8 +716,7 @@ async function fetchBusArrivals() {
         const data = await response.json();
 
         if (!data.Services || data.Services.length === 0) {
-            const basePath = getBasePath();
-            const timingsUrl = `${basePath}buszy/first-last.html${searchInput ? '?BusStopCode=' + encodeURIComponent(searchInput) : ''}`;
+            const timingsUrl = `./first-last.html${searchInput ? '?BusStopCode=' + encodeURIComponent(searchInput) : ''}`;
             const noDataHTML = `
                 <div class="col-12">
                     <div class="card">
@@ -870,7 +869,7 @@ async function fetchBusArrivals() {
             const newIncomingHTML = topFourBuses.map(bus => {
                 const isArrived = bus.TimeStr.includes('Arr');
                 const arrivedClass = isArrived ? 'arrived' : '';
-                let serviceUrl = getBasePath() + 'buszy/bus-service.html?service=' + bus.ServiceNo;
+                let serviceUrl = './bus-service.html?service=' + encodeURIComponent(bus.ServiceNo);
                 if (searchInput && searchInput.trim() !== '') {
                     serviceUrl += '&highlightStop=' + encodeURIComponent(searchInput);
                 }
@@ -1014,7 +1013,7 @@ async function fetchBusArrivals() {
                                 ${!((service.NextBus?.Latitude !== "0.0" && service.NextBus?.Longitude !== "0.0") || (hasNextBus2 && service.NextBus2?.Latitude !== "0.0" && service.NextBus2?.Longitude !== "0.0")) ? 'disabled' : ''}>
                                 <i class="fa-kit fa-lta-location"></i>
                             </button>
-                            <a href="${getBasePath() + 'buszy/first-last.html?BusStopCode=' + busStopCode + '&service=' + service.ServiceNo}" class="btn btn-busloc btn-sm" title="View first and last bus timings">
+                            <a href="./first-last.html?BusStopCode=${encodeURIComponent(busStopCode)}&service=${encodeURIComponent(service.ServiceNo)}" class="btn btn-busloc btn-sm" title="View first and last bus timings">
                                 <i class="fa-regular fa-clock"></i>
                             </a>
                             <button class="btn btn-busloc btn-sm view-route-btn" data-service="${service.ServiceNo}" title="View bus route details"
@@ -1374,7 +1373,7 @@ async function fetchBusArrivals() {
                         return;
                     }
                     const serviceNo = button.getAttribute('data-service');
-                    let url = getBasePath() + 'buszy/bus-service.html?service=' + serviceNo;
+                    let url = './bus-service.html?service=' + encodeURIComponent(serviceNo);
                     // Pass the current bus stop code if available
                     if (busStopCode && busStopCode.trim() !== '') {
                         url += '&highlightStop=' + encodeURIComponent(busStopCode);

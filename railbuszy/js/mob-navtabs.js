@@ -1,11 +1,3 @@
-if (!document.querySelector('script[data-liquid-glass]')) {
-    var glassScript = document.createElement('script');
-    glassScript.dataset.liquidGlass = 'true';
-    glassScript.src = new URL('../../js/liquid-glass.js', document.currentScript.src).href;
-    glassScript.onerror = function () { console.error('Unable to load liquid glass effects'); };
-    document.head.appendChild(glassScript);
-}
-
 // Keep the shared Buszy navigation aligned with the selected transport mode.
 (function () {
     var modeKey = 'buszy-transport-mode';

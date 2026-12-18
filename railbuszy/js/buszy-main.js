@@ -13,7 +13,7 @@ if ('serviceWorker' in navigator) {
 
 // On page load, check if a notification was tapped and a pending nav is stored
 if ('caches' in window) {
-    caches.open('buszy-notif-pending').then(async cache => {
+    caches.open('railbuszy-notif-pending').then(async cache => {
         const resp = await cache.match('pending-nav');
         if (!resp) return;
         const pending = await resp.json();

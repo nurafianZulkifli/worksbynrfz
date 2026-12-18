@@ -217,7 +217,7 @@ if ('serviceWorker' in navigator) {
 // Background / closed-app: SW stores notification in Cache; we check here on load & focus
 function _bzCheckPendingNotif() {
     if (document.hidden || !('caches' in window)) return;
-    caches.open('buszy-pending-notif').then(function(cache) {
+    caches.open('railbuszy-pending-notif').then(function(cache) {
         cache.match('pending').then(function(resp) {
             if (!resp) return;
             cache.delete('pending');
@@ -235,7 +235,7 @@ function _bzCheckPendingNotif() {
 }
 
 function _bzClearPendingNotif() {
-    if ('caches' in window) caches.open('buszy-pending-notif').then(function(c) { c.delete('pending'); });
+    if ('caches' in window) caches.open('railbuszy-pending-notif').then(function(c) { c.delete('pending'); });
 }
 
 // Re-fire the OS notification from page context.

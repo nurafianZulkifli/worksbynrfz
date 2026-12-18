@@ -399,7 +399,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Service number header - now a link to bus-service.html
         const header = document.createElement('a');
         header.className = 'service-header';
-        header.href = getBasePath() + 'buszy/bus-service.html?service=' + encodeURIComponent(service.service);
+        header.href = './bus-service.html?service=' + encodeURIComponent(service.service);
         header.style.textDecoration = 'none';
         header.style.color = 'inherit';
         header.style.display = 'block';

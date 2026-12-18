@@ -509,7 +509,7 @@ function displayBusStops(busStops, isCached = true) {
                         ${renderArrivalSummary([])}
                     </div>
                     <div class="arrival-filter-reset-slot"></div>
-                    <a href="${basePath}buszy/art.html?BusStopCode=${encodeURIComponent(busStop.BusStopCode)}" class="btn btn-busloc btn-sm open-art-btn" title="Open arrival timings page">
+                    <a href="./art.html?BusStopCode=${encodeURIComponent(busStop.BusStopCode)}" class="btn btn-busloc btn-sm open-art-btn" title="Open arrival timings page">
                         <i class="fa-solid fa-arrow-right"></i>
                     </a>
                 </div>

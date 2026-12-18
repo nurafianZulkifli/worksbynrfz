@@ -958,7 +958,7 @@ function renderFilteredStops(stops) {
         }
 
         const whereAmIHtml = isHighlighted ? `
-            <a href="${basePath}buszy/where-am-i.html?service=${encodeURIComponent(currentServiceNo)}&stop=${encodeURIComponent(stop[0])}" 
+            <a href="./where-am-i.html?service=${encodeURIComponent(currentServiceNo)}&stop=${encodeURIComponent(stop[0])}"
                class="highlight-where-am-i-btn" 
                title="Track on Where Am I" 
                aria-label="Track on Where Am I">
@@ -985,7 +985,7 @@ function renderFilteredStops(stops) {
             if (e.target.closest('.highlight-where-am-i-btn')) {
                 return;
             }
-            window.location.href = getBasePath() + 'buszy/art.html?BusStopCode=' + stop[0];
+            window.location.href = './art.html?BusStopCode=' + encodeURIComponent(stop[0]);
         });
 
         const whereAmIBtn = stopElement.querySelector('.highlight-where-am-i-btn');

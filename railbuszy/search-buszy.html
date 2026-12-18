@@ -6,7 +6,7 @@
     <meta name="description" content="Search bus stops by name, code, or service number">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="google-site-verification" content="57TuruPNu5wqSSia_cUehl5t9Gh1AbxrHNPcMiFx-aQ" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover">
     <meta name="color-scheme" content="light">
     <meta name="theme-color" content="#ffffff">
     <title>Search Bus Stops | Buszy</title>
@@ -556,15 +556,13 @@
         // Navigate to bus stop arrivals
         function navigateToStop(code, description = '') {
             recordSearchFromNavigation('stop', code, description || searchInput.value.trim() || code);
-            const basePath = getBasePath();
-            window.location.href = `${basePath}buszy/art.html?BusStopCode=${encodeURIComponent(code)}`;
+            window.location.href = `./art.html?BusStopCode=${encodeURIComponent(code)}`;
         }
 
         // Navigate to service
         function navigateToService(serviceNo) {
             recordSearchFromNavigation('service', serviceNo, `Bus Service ${serviceNo}`);
-            const basePath = getBasePath();
-            window.location.href = `${basePath}buszy/bus-service.html?service=${encodeURIComponent(serviceNo)}`;
+            window.location.href = `./bus-service.html?service=${encodeURIComponent(serviceNo)}`;
         }
 
         function isStopBookmarked(code) {

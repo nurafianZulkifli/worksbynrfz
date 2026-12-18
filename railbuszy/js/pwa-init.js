@@ -5,18 +5,18 @@
 
 window.addEventListener('load', () => {
   try {
-    // Wait for PWA config to be available
-    if (!window.PWAConfig) {
-      console.error('[Buszy] PWA Config not loaded');
-      return;
-    }
-
     if (!window.PWAHelper) {
       console.error('[Buszy] PWA Helper not loaded');
       return;
     }
 
-    const config = PWAConfig.buszy;
+    const appUrl = new URL('./', window.location.href);
+    const config = {
+      appName: 'Buszy',
+      swPath: new URL('service-worker.js', appUrl).pathname,
+      scope: appUrl.pathname,
+      cacheName: 'railbuszy-cache-v1'
+    };
     
     // console.log('[Buszy] Initializing PWA with config:', config);
     

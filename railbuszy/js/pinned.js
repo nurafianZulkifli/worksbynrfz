@@ -763,7 +763,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     const actionCollapse = document.createElement('div');
                     actionCollapse.className = 'bus-stop-options-collapse';
-                    const actionBasePath = (window.PWAConfig ? window.PWAConfig.basePath : '/');
                     actionCollapse.innerHTML = `
                         <div class="bus-stop-options-inner">
                             <div class="bus-stop-arrivals-summary card-content-art">
@@ -772,7 +771,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         </div>
                         <div class="bus-stop-options-footer">
                             <div class="arrival-filter-reset-slot"></div>
-                            <a href="${actionBasePath}buszy/art.html?BusStopCode=${encodeURIComponent(bookmark.BusStopCode)}" class="btn btn-busloc btn-sm open-art-btn" title="Open arrival timings page">
+                            <a href="./art.html?BusStopCode=${encodeURIComponent(bookmark.BusStopCode)}" class="btn btn-busloc btn-sm open-art-btn" title="Open arrival timings page">
                                 <i class="fa-solid fa-arrow-right"></i>
                             </a>
                         </div>

@@ -30,6 +30,8 @@
     border-radius: 34px;
     padding: 1rem;
     background-color: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     transition: all 0.3s;
     scroll-margin-top: 140px;

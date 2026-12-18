@@ -15,21 +15,8 @@ document.addEventListener('contextmenu', (e) => {
     if (serviceParam) {
         console.log('Service parameter detected:', serviceParam);
         
-        // Get base path - with fallback if PWAConfig not yet available
-        let basePath = '/';
-        if (window.PWAConfig && window.PWAConfig.basePath) {
-            basePath = window.PWAConfig.basePath;
-        } else {
-            // Fallback: derive from current pathname
-            const pathname = window.location.pathname;
-            const parts = pathname.split('/').filter(p => p);
-            if (parts.length >= 2 && parts[1] === 'buszy') {
-                basePath = '/' + parts[0] + '/';
-            }
-        }
-        
         // Redirect directly to bus-service.html using replace to avoid back button issues
-        window.location.replace(`${basePath}buszy/bus-service.html?service=${encodeURIComponent(serviceParam)}`);
+        window.location.replace(`./bus-service.html?service=${encodeURIComponent(serviceParam)}`);
     }
 })();
 
@@ -422,13 +409,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const actionCollapse = document.createElement('div');
             actionCollapse.className = 'bus-stop-options-collapse';
-            const actionBasePath = (window.PWAConfig ? window.PWAConfig.basePath : '/');
             actionCollapse.innerHTML = `
                 <div class="bus-stop-options-inner">
                     <div class="bus-stop-arrivals-summary card-content-art">
                         ${renderArrivalSummary([])}
                     </div>
-                    <a href="${actionBasePath}buszy/art.html?BusStopCode=${encodeURIComponent(busStop.BusStopCode)}" class="btn btn-busloc btn-sm open-art-btn" title="Open arrival timings page">
+                    <a href="./art.html?BusStopCode=${encodeURIComponent(busStop.BusStopCode)}" class="btn btn-busloc btn-sm open-art-btn" title="Open arrival timings page">
                         <i class="fa-solid fa-arrow-right"></i>
                     </a>
                 </div>

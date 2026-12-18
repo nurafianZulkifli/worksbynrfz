@@ -5,18 +5,12 @@
  * Dynamically loads version from version.json
  */
 
-// Detect base path dynamically
-const BASE_PATH = (() => {
-  // Get the scope from the service worker registration
-  const scope = self.registration.scope;
-  // Extract base path from scope (e.g., '/nrfz-dev/buszy/' -> '/nrfz-dev/')
-  const match = scope.match(/^(.*\/)buszy\/$/);
-  return match ? match[1] : '/';
-})();
+const APP_PATH = new URL(self.registration.scope).pathname;
+const BASE_PATH = new URL('../', self.registration.scope).pathname;
 
 // Default cache version (fallback if version.json is unavailable)
 let CACHE_VERSION = 'v6.0.6';
-let CACHE_NAME = `buszy-cache-${CACHE_VERSION}-glass1`;
+let CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-2`;
 
 // Fetch version from version.json
 async function loadCacheVersion() {
@@ -27,7 +21,7 @@ async function loadCacheVersion() {
       const data = await response.json();
       const version = data.buszy || '4.5.2';
       CACHE_VERSION = `v${version}`;
-      CACHE_NAME = `buszy-cache-${CACHE_VERSION}-glass1`;
+      CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-2`;
       console.log('[Buszy SW] Cache version loaded:', CACHE_VERSION);
     }
   } catch (error) {
@@ -43,43 +37,59 @@ function buildPath(path) {
 // Buszy-specific assets to cache
 const STATIC_ASSETS = [
   // Buszy entry
-  buildPath('buszy/'),
-  buildPath('buszy/index.html'),
-  buildPath('buszy/where-am-i.html'),
+  APP_PATH,
+  APP_PATH + 'index.html',
+  APP_PATH + 'where-am-i.html',
   
   // Buszy styles
-  buildPath('buszy/css/style-buszy.css'),
-  buildPath('buszy/css/main-page.css'),
-  buildPath('buszy/css/where-am-i.css'),
+  APP_PATH + 'css/style-buszy.css',
+  APP_PATH + 'css/main-page.css',
+  APP_PATH + 'css/where-am-i.css',
   
   // Buszy scripts
-  buildPath('buszy/js/buszy-main.js'),
-  buildPath('buszy/js/menu.js'),
-  buildPath('buszy/js/settings.js'),
-  buildPath('buszy/js/abs.js'),
-  buildPath('buszy/js/ann.js'),
-  buildPath('buszy/js/art.js'),
-  buildPath('buszy/js/shared-arrivals.js'),
-  buildPath('buszy/js/fl-bus.js'),
-  buildPath('buszy/js/mob-navtabs.js'),
-  buildPath('buszy/js/nbs.js'),
-  buildPath('buszy/js/where-am-i.js'),
-  buildPath('buszy/js/pinned.js'),
-  buildPath('buszy/js/scrape-bus-timings.js'),
-  buildPath('buszy/js/tsa.js'),
-  
-  // Buszy assets
-  buildPath('buszy/assets/'),
+  APP_PATH + 'js/buszy-main.js',
+  APP_PATH + 'js/menu.js',
+  APP_PATH + 'js/settings.js',
+  APP_PATH + 'js/abs.js',
+  APP_PATH + 'js/ann.js',
+  APP_PATH + 'js/art.js',
+  APP_PATH + 'js/shared-arrivals.js',
+  APP_PATH + 'js/fl-bus.js',
+  APP_PATH + 'js/mob-navtabs.js',
+  APP_PATH + 'js/mob-navtabs-tooltip.js',
+  APP_PATH + 'js/mob-nav-scroll.js',
+  APP_PATH + 'js/haptic.js',
+  APP_PATH + 'js/nbs.js',
+  APP_PATH + 'js/where-am-i.js',
+  APP_PATH + 'js/pinned.js',
+  APP_PATH + 'js/scrape-bus-timings.js',
+  APP_PATH + 'js/tsa.js',
+  APP_PATH + 'js/pwa-init.js',
+  APP_PATH + 'js/bus-stops-preloader.js',
+  APP_PATH + 'js/index-search.js',
+  APP_PATH + 'js/search-placeholder.js',
+  APP_PATH + 'js/transport-mode.js',
+  APP_PATH + 'js/ann-indicator.js',
+  APP_PATH + 'js/alerts-indicator.js',
+  APP_PATH + 'buszy-subp.js',
   
   // Shared utilities
   buildPath('js/utils.js'),
-  buildPath('js/liquid-glass.js'),
   buildPath('js/pwa-helper.js'),
+  buildPath('js/pwa-config.js'),
+  buildPath('js/cookies-banner.js'),
+  buildPath('js/cookies-theme-sync.js'),
+  buildPath('js/pw.bundle.js'),
+  buildPath('js/default-assets/active.js'),
+  buildPath('js/isotope.pkgd.min.js'),
+  buildPath('js/dstabs.js'),
   
   // Shared CSS
   buildPath('css/style.css'),
   buildPath('css/dark-mode.css'),
   buildPath('css/style-breakpoints.css'),
+  buildPath('css/pwa-styles.css'),
+  buildPath('css/ios-safari.css'),
   buildPath('css/bootstrap.min.css'),
   buildPath('css/animate.css'),
   buildPath('css/carousel.css'),
@@ -91,9 +101,10 @@ const STATIC_ASSETS = [
   buildPath('js/popper.min.js'),
   
   // Icons
-  buildPath('img/core-img/favicon.png'),
-  buildPath('buszy/assets/icon-192.png'),
-  buildPath('buszy/assets/icon-512.png')
+  APP_PATH + 'assets/logo.png',
+  APP_PATH + 'assets/bus-icon.png',
+  APP_PATH + 'assets/icon-192.png',
+  APP_PATH + 'assets/icon-512.png'
 ];
 
 // Install: cache Buszy assets
@@ -101,10 +112,8 @@ self.addEventListener('install', event => {
   event.waitUntil(
     loadCacheVersion().then(() => {
       return caches.open(CACHE_NAME).then(cache => {
-        return cache.add(buildPath('js/liquid-glass.js')).then(() => {
-          return cache.addAll(STATIC_ASSETS).catch(err => {
-            console.warn('[Buszy SW] Some assets could not be cached:', err);
-          });
+        return cache.addAll(STATIC_ASSETS).catch(err => {
+          console.warn('[Buszy SW] Some assets could not be cached:', err);
         });
       });
     })
@@ -119,7 +128,7 @@ self.addEventListener('activate', event => {
       return caches.keys().then(cacheNames => {
         return Promise.all(
           cacheNames
-            .filter(name => name.startsWith('buszy-cache-') && name !== CACHE_NAME)
+            .filter(name => name.startsWith('railbuszy-cache-') && name !== CACHE_NAME)
             .map(cacheName => {
               console.log('[Buszy SW] Deleting old cache:', cacheName);
               return caches.delete(cacheName);
@@ -135,29 +144,13 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
-  const buszyScope = BASE_PATH + 'buszy/';
-
-  if (request.method === 'GET' && url.origin === self.location.origin &&
-      url.pathname === new URL(buildPath('js/liquid-glass.js'), self.location).pathname) {
-    event.respondWith(
-      fetch(request).then(response => {
-        if (response.ok) {
-          const copy = response.clone();
-          event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, copy)));
-        }
-        return response;
-      }).catch(() => caches.open(CACHE_NAME).then(cache => cache.match(request)).then(cached =>
-        cached || new Response('Offline - content not available', { status: 503 })))
-    );
-    return;
-  }
-  
   // Only handle GET requests within Buszy scope
-  if (request.method !== 'GET' || !url.pathname.startsWith(buszyScope)) {
+  if (request.method !== 'GET' || url.origin !== self.location.origin ||
+      (!url.pathname.startsWith(APP_PATH) && !STATIC_ASSETS.includes(url.pathname))) {
     return;
   }
 
-  if (url.pathname === buildPath('buszy/manifest.json')) {
+  if (url.pathname === APP_PATH + 'manifest.json') {
     event.respondWith(fetch(request));
     return;
   }
@@ -247,7 +240,6 @@ self.addEventListener('push', event => {
 
   const isArrived = data.data?.type === 'arrived';
   const isAlert   = data.data?.type === 'service-alert';
-  if (isAlert) return;
   const scope = self.registration.scope;
   const options = {
     body: data.body,
@@ -278,7 +270,7 @@ self.addEventListener('push', event => {
   } catch {}
 
   // Store notification so the page can show an in-app banner when it next opens
-  const storePending = caches.open('buszy-pending-notif').then(cache =>
+  const storePending = caches.open('railbuszy-pending-notif').then(cache =>
     cache.put('pending', new Response(JSON.stringify({
       title: data.title, body: data.body, data: data.data || {}, ts: Date.now()
     }), { headers: { 'Content-Type': 'application/json' } }))
@@ -341,7 +333,7 @@ self.addEventListener('notificationclick', event => {
   if (event.action === 'dismiss') return;
 
   const { busStopCode, serviceNo, type } = event.notification.data || {};
-  const scope = self.registration.scope; // e.g. "/buszy/" or "/nrfz-dev/buszy/"
+  const scope = self.registration.scope;
   let targetUrl = scope;
   if (busStopCode) {
     targetUrl = scope + 'art.html?BusStopCode=' + encodeURIComponent(busStopCode);
@@ -353,14 +345,14 @@ self.addEventListener('notificationclick', event => {
     // This is the fallback for iOS where clients.openWindow() ignores the URL and
     // always opens the manifest start_url (index.html) instead of art.html.
     try {
-      const cache = await caches.open('buszy-notif-pending');
+      const cache = await caches.open('railbuszy-notif-pending');
       await cache.put('pending-nav', new Response(JSON.stringify({
         busStopCode, serviceNo, url: targetUrl, ts: Date.now()
       })));
     } catch {}
 
     const windowClients = await clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const buszyClient = windowClients.find(c => c.url.includes('buszy'));
+    const buszyClient = windowClients.find(c => c.url.startsWith(scope));
     if (buszyClient) {
       // postMessage is more reliable than client.navigate() across platforms
       buszyClient.postMessage({ type: 'NOTIF_NAVIGATE', url: targetUrl });

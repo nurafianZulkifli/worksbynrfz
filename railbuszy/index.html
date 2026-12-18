@@ -6,7 +6,7 @@
     <meta name="description" content="">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="google-site-verification" content="57TuruPNu5wqSSia_cUehl5t9Gh1AbxrHNPcMiFx-aQ" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover">
     <meta name="color-scheme" content="light">
     <title>Pinned Bus Stops | Buszy</title>
     <meta property="og:image" content="https://i.imgur.com/i8n9KYs.png" />
@@ -572,8 +572,6 @@
 
     <script src="../js/pwa-helper.js"></script>
 
-    <script src="../js/pwa-migration.js"></script>
-
     <script src="./js/pwa-init.js"></script>
 
     <script src="./js/bus-stops-preloader.js"></script>
@@ -587,11 +585,22 @@
     <script src="./js/alerts-indicator.js"></script>
 
     <script>
+        let searchReturnScrollY = 0;
+
+        function scrollSearchPageTo(y) {
+            const root = document.documentElement;
+            const previousBehavior = root.style.scrollBehavior;
+            root.style.scrollBehavior = 'auto';
+            window.scrollTo(0, y);
+            root.style.scrollBehavior = previousBehavior;
+        }
+
         function navigateToSearch() {
             const searchView = document.getElementById('inline-search-view');
             const searchInput = document.getElementById('inline-search-input');
             if (!searchView || !searchInput) return;
-            window.scrollTo(0, 0);
+            searchReturnScrollY = window.scrollY;
+            scrollSearchPageTo(0);
             searchView.classList.remove('closing');
             searchView.classList.add('open');
             searchView.setAttribute('aria-hidden', 'false');
@@ -610,7 +619,7 @@
             document.documentElement.classList.remove('search-overlay-open');
             document.body.classList.remove('search-overlay-open');
             document.body.style.top = '';
-            window.scrollTo(0, 0);
+            scrollSearchPageTo(searchReturnScrollY);
         }
     </script>
 
@@ -658,7 +667,7 @@
                 sessionStorage.setItem('lastServiceSearch', serviceNo);
                 searchInput.select();
                 setTimeout(() => {
-                    window.location.href = `${basePath}buszy/bus-service.html?service=${encodeURIComponent(serviceNo)}`;
+                    window.location.href = `./bus-service.html?service=${encodeURIComponent(serviceNo)}`;
                 }, 100);
             }
 

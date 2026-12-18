@@ -13,20 +13,22 @@
 
   async function getBuszyRegistration() {
     if (!('serviceWorker' in navigator)) throw new Error('SW not supported');
-    const basePath = window.location.pathname.includes('/nrfz-dev/') ? '/nrfz-dev/' : '/';
-    const swPath = basePath + 'buszy/service-worker.js';
-    const scope  = basePath + 'buszy/';
+    const appUrl = new URL('./', window.location.href);
+    const swPath = new URL('service-worker.js', appUrl).href;
+    const scope = appUrl.href;
     const regs = await navigator.serviceWorker.getRegistrations();
-    let reg = regs.find(r => r.scope.includes('/buszy/'));
+    let reg = regs.find(r => r.scope === scope);
     if (!reg) reg = await navigator.serviceWorker.register(swPath, { scope });
     if (reg.active) return reg;
     return new Promise((resolve, reject) => {
       const sw = reg.installing || reg.waiting;
       if (!sw) { reject(new Error('No SW to wait on')); return; }
-      sw.addEventListener('statechange', function handler() {
+      function handler() {
         if (this.state === 'activated') { sw.removeEventListener('statechange', handler); resolve(reg); }
         if (this.state === 'redundant') { sw.removeEventListener('statechange', handler); reject(new Error('SW became redundant')); }
-      });
+      }
+      sw.addEventListener('statechange', handler);
+      handler.call(sw);
     });
   }
 
