@@ -1833,6 +1833,7 @@ body.dark-mode .alerts-indicator-dot {
     display: flex;
     flex-direction: column;
     gap: 20px;
+    max-height: 92vh;
     max-height: 92dvh;
     overflow-y: auto;
     transform: translateY(100%);

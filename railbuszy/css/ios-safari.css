@@ -1,0 +1,44 @@
+/* Safari and WebKit adjustments shared by Railbuszy pages. */
+@supports (-webkit-touch-callout: none) {
+    :root {
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+    }
+
+    body {
+        min-height: 100vh;
+        min-height: 100dvh;
+    }
+
+    a,
+    button,
+    input,
+    select,
+    textarea {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    .fl-stop-results,
+    .fl-station-results,
+    .inline-search-results,
+    .guide-sheet,
+    .frequency-details {
+        -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 994px) {
+        .mobile-bottom-nav {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        .breadcrumb.breadcrumb-fixed {
+            top: max(20px, env(safe-area-inset-top, 20px));
+        }
+    }
+}

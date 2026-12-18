@@ -45,6 +45,7 @@ const STATIC_ASSETS = [
   APP_PATH + 'css/style-buszy.css',
   APP_PATH + 'css/main-page.css',
   APP_PATH + 'css/where-am-i.css',
+  APP_PATH + 'css/ios-safari.css',
   
   // Buszy scripts
   APP_PATH + 'js/buszy-main.js',
@@ -89,7 +90,6 @@ const STATIC_ASSETS = [
   buildPath('css/dark-mode.css'),
   buildPath('css/style-breakpoints.css'),
   buildPath('css/pwa-styles.css'),
-  buildPath('css/ios-safari.css'),
   buildPath('css/bootstrap.min.css'),
   buildPath('css/animate.css'),
   buildPath('css/carousel.css'),
