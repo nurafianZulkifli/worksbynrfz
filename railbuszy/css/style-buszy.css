@@ -59,12 +59,6 @@ button:active {
     opacity: 0.85;
 }
 
-.mobile-bottom-nav li:active {
-    transform: scale(0.88);
-    transition: transform 0.1s ease;
-    opacity: 0.8;
-}
-
 /* Pin button fade animations */
 @keyframes fadeIn {
     from {
@@ -2551,34 +2545,37 @@ img[src*="favicon"] {
 /* Mobile bottom nav: shrink the pill on scroll down, restore on scroll up */
 @media (max-width: 994px) {
     nav.mobile-bottom-nav ul {
-        transition: max-width 0.3s cubic-bezier(.4, 0, .2, 1), margin 0.3s cubic-bezier(.4, 0, .2, 1);
+        width: min(540px, calc(100% - 40px));
+        max-width: none;
+        margin: 20px 0;
+        transition: width 0.3s cubic-bezier(.4, 0, .2, 1);
     }
 
     nav.mobile-bottom-nav .label {
-        max-height: 16px;
-        overflow: hidden;
-        transition: opacity 0.2s ease, max-height 0.3s cubic-bezier(.4, 0, .2, 1), color 0.2s, font-weight 0.2s;
+        transition: opacity 0.2s ease, color 0.2s;
     }
 
-    nav.mobile-bottom-nav li a {
-        transition: padding 0.3s cubic-bezier(.4, 0, .2, 1);
+    nav.mobile-bottom-nav .icon {
+        transition: transform 0.3s cubic-bezier(.4, 0, .2, 1);
     }
 
     .mobile-bottom-nav.labels-hidden ul {
-        max-width: 275px;
-        margin: 12px 20px;
+        width: min(275px, calc(100% - 40px));
     }
 
     .mobile-bottom-nav.labels-hidden .label {
         opacity: 0;
-        max-height: 0;
     }
 
     .mobile-bottom-nav.labels-hidden .icon {
-        margin-bottom: 0;
+        transform: translateY(8px);
     }
+}
 
-    .mobile-bottom-nav.labels-hidden li a {
-        padding: 12px 0;
+@media (prefers-reduced-motion: reduce) {
+    nav.mobile-bottom-nav ul,
+    nav.mobile-bottom-nav .label,
+    nav.mobile-bottom-nav .icon {
+        transition: none;
     }
 }

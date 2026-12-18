@@ -92,20 +92,42 @@
 
 // Collapse mobile bottom nav (labels and pill width) based on scroll direction
 (function () {
-    var lastScrollY = window.scrollY;
     var nav = document.querySelector('.mobile-bottom-nav');
+    if (!nav) return;
+
+    var threshold = 20;
+    var anchor = 0;
     var ticking = false;
+    var isMobile = window.innerWidth <= 994;
+
+    function scrollPosition() {
+        var root = document.scrollingElement || document.documentElement;
+        var maxScroll = Math.max(0, root.scrollHeight - document.documentElement.clientHeight);
+        return Math.max(0, Math.min(window.scrollY, maxScroll));
+    }
+
+    anchor = scrollPosition();
 
     function onScroll() {
-        var currentScrollY = window.scrollY;
-        if (!nav) return;
         if (window.innerWidth > 994) return;
-        if (currentScrollY > lastScrollY + 4) {
-            nav.classList.add('labels-hidden');
-        } else if (currentScrollY < lastScrollY - 4) {
+        var currentScrollY = scrollPosition();
+
+        if (currentScrollY <= threshold) {
             nav.classList.remove('labels-hidden');
+            anchor = currentScrollY;
+        } else if (nav.classList.contains('labels-hidden')) {
+            anchor = Math.max(anchor, currentScrollY);
+            if (anchor - currentScrollY >= threshold) {
+                nav.classList.remove('labels-hidden');
+                anchor = currentScrollY;
+            }
+        } else {
+            anchor = Math.min(anchor, currentScrollY);
+            if (currentScrollY - anchor >= threshold) {
+                nav.classList.add('labels-hidden');
+                anchor = currentScrollY;
+            }
         }
-        lastScrollY = currentScrollY;
     }
 
     window.addEventListener('scroll', function () {
@@ -119,8 +141,11 @@
     });
 
     window.addEventListener('resize', function () {
-        if (window.innerWidth > 994 && nav) {
-            nav.classList.remove('labels-hidden');
+        var mobile = window.innerWidth <= 994;
+        if (mobile !== isMobile) {
+            isMobile = mobile;
+            if (!mobile) nav.classList.remove('labels-hidden');
+            anchor = scrollPosition();
         }
     });
 })();
