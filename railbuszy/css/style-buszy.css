@@ -1738,13 +1738,6 @@ body.dark-mode .alerts-indicator-dot {
         background: linear-gradient(to top, #0f222c 0, #0f222c 165px, rgba(15, 34, 44, 0) 100%);
     }
 
-    .mobile-nav-backdrop::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-    }
-
     .mobile-nav-backdrop ~ .mobile-bottom-nav::before,
     .mobile-nav-backdrop ~ .mobile-bottom-nav::after {
         display: none;
@@ -2760,13 +2753,6 @@ img[src*="favicon"] {
 
         body.dark-mode .mobile-bottom-nav::before {
             background: linear-gradient(to top, rgba(15, 34, 44, 0.7) 0, rgba(15, 34, 44, 0.7) 100px, rgba(15, 34, 44, 0) 100%);
-        }
-
-        .mobile-nav-backdrop::before {
-            -webkit-backdrop-filter: blur(20px);
-            backdrop-filter: blur(20px);
-            -webkit-mask-image: linear-gradient(to top, black 0, black 100px, transparent 100%);
-            mask-image: linear-gradient(to top, black 0, black 100px, transparent 100%);
         }
 
         .mobile-bottom-nav ul {

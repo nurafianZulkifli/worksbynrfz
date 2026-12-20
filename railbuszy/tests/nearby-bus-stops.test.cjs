@@ -11,6 +11,9 @@ const sharedSource = fs.readFileSync(path.join(__dirname, '../js/shared-arrivals
 const mainSource = fs.readFileSync(path.join(__dirname, '../js/buszy-main.js'), 'utf8');
 const server = fs.readFileSync(path.join(repo, 'server.js'), 'utf8');
 const preloader = fs.readFileSync(path.join(__dirname, '../js/bus-stops-preloader.js'), 'utf8');
+const mainStyles = fs.readFileSync(path.join(__dirname, '../css/main-page.css'), 'utf8');
+const artStyles = fs.readFileSync(path.join(__dirname, '../css/art.css'), 'utf8');
+const indexHtml = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const position = { latitude: 1.265311398584666, longitude: 103.8205573166953 };
 const harbourFront = { BusStopCode: '14009', Description: 'HarbourFront Int', RoadName: 'Seah Im Rd', Latitude: 1.26703502614245, Longitude: 103.81901469907409 };
 const stops = [
@@ -73,23 +76,32 @@ function browser({ cached, allStops, api, preloader } = {}) {
     container.parentElement = nearby;
     const status = element();
     const button = element();
+    button.dataset.category = 'nearby';
+    button.classList.add('active');
+    button.closest = selector => selector.includes('.category-tab') ? button : null;
     const document = {
         readyState: 'complete', visibilityState: 'visible', listeners: {},
         getElementById(id) { return ({ 'nearby-content': nearby, 'bus-stops': container, 'nearby-location-status': status })[id] || null; },
         querySelector(selector) { return selector === '.category-tab[data-category="nearby"]' ? button : null; },
         querySelectorAll(selector) { return selector === '.bus-stop' ? container.children : []; },
         createElement: () => element(),
-        addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); },
-        fire(type, event = {}) { (this.listeners[type] || []).forEach(handler => handler(event)); }
+        addEventListener(type, handler, options) { (this.listeners[type] ||= []).push({ handler, capture: options === true || options?.capture === true }); },
+        fire(type, event = {}, capture = false) { (this.listeners[type] || []).filter(listener => listener.capture === capture).forEach(listener => listener.handler(event)); }
+    };
+    const fireButton = button.fire;
+    button.fire = (type, event = {}) => {
+        document.fire(type, { target: button, ...event }, true);
+        fireButton(type, event);
     };
     const requests = [];
     const watches = [];
+    const clearedWatches = [];
     const navigator = {
         userAgent: 'test',
         geolocation: {
             getCurrentPosition(success, error, options) { requests.push({ success, error, options }); },
             watchPosition(success, error, options) { const id = watches.length; watches.push({ success, error, options }); return id; },
-            clearWatch() {}
+            clearWatch(id) { clearedWatches.push(id); }
         }
     };
     const urls = [];
@@ -109,7 +121,7 @@ function browser({ cached, allStops, api, preloader } = {}) {
     };
     vm.runInNewContext(sharedSource, context);
     vm.runInNewContext(source, context);
-    return { context, window, document, nearby, container, status, button, requests, watches, urls, sessionStorage };
+    return { context, window, document, nearby, container, status, button, requests, watches, clearedWatches, urls, sessionStorage };
 }
 
 function positionAt(coords = position, accuracy = 10) {
@@ -123,6 +135,13 @@ function apiStops(data, radius = 1) {
     }).slice(0, 4);
     return { ok: true, json: async () => result };
 }
+
+test('home service timings use the same 20px size as art at mobile and wider widths', () => {
+    const timings = [...mainStyles.matchAll(/\.bus-stop-arrivals-summary \.bus-time\s*\{([^}]+)\}/g)];
+    const sizes = timings.map(([, declarations]) => declarations.match(/font-size:\s*(\d+)px/)?.[1]);
+    assert.deepEqual(sizes, ['20', '20']);
+    assert.match(artStyles, /\.card \.card-content-art span\s*\{\s*font-size:\s*20px;/);
+});
 
 test('nearby ranking includes HarbourFront Int from the station area and caps results', () => {
     const { context } = browser();
@@ -152,6 +171,16 @@ test('nearby stops include exactly 450 m and exclude farther stops even with a w
         { BusStopCode: 'far', Latitude: 0, Longitude: 450.001 / 6371000 * 180 / Math.PI }
     ];
     assert.deepEqual(Array.from(context.rankNearbyStops(coordinates, 0, 0), stop => stop.BusStopCode), ['near']);
+});
+
+test('the nearby button has a refresh cue and a pulse that respects reduced motion', () => {
+    const $ = cheerio.load(indexHtml);
+    const button = $('[data-category="nearby"]');
+    assert.match(button.attr('title'), /tap when selected to refresh/i);
+    assert.match(button.attr('aria-label'), /tap when selected to refresh/i);
+    assert.match(mainStyles, /\.category-tab\[data-category="nearby"\]\.active::after\s*\{[^}]*animation:\s*nearby-refresh-pulse/);
+    assert.match(mainStyles, /@keyframes nearby-refresh-pulse/);
+    assert.match(mainStyles, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.list-section-header \.category-tab\[data-category="nearby"\]\.active::after\s*\{\s*animation:\s*none/);
 });
 
 test('cached stops beyond 450 m are removed even if their stored distance is stale', () => {
@@ -250,10 +279,55 @@ test('tracking refreshes after moving and ignores small changes or stale callbac
     assert.equal(Number(fixture.urls[0].searchParams.get('latitude')), moved.latitude);
     assert.match(fixture.status.textContent, /180 m/);
     fixture.document.fire('visibilitychange');
+    assert.equal(fixture.requests.length, 0);
+    fixture.button.fire('click');
     assert.equal(fixture.requests.length, 1);
     fixture.requests[0].success(positionAt());
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(fixture.urls.length, 2);
+});
+
+test('switching tabs stops location tracking and does not refresh when returning to nearby', () => {
+    const fixture = browser({ cached: { stops, ...position, timestamp: Date.now() } });
+    assert.equal(fixture.watches.length, 1);
+    const otherTab = element();
+    otherTab.dataset.category = 'pinned';
+    otherTab.closest = selector => selector.includes('.category-tab') ? otherTab : null;
+    fixture.document.fire('click', { target: otherTab }, true);
+    assert.deepEqual(fixture.clearedWatches, [0]);
+    fixture.button.classList.remove('active');
+    fixture.nearby.classList.remove('active');
+    fixture.document.fire('click', { target: fixture.button }, true);
+    assert.equal(fixture.requests.length, 0);
+    assert.equal(fixture.watches.length, 1);
+    fixture.button.classList.add('active');
+    fixture.nearby.classList.add('active');
+    fixture.button.fire('click');
+    assert.equal(fixture.requests.length, 1);
+    fixture.requests[0].success(positionAt());
+    assert.equal(fixture.watches.length, 2);
+});
+
+test('switching transport or browser tabs stops tracking without automatically refreshing on return', () => {
+    const fixture = browser({ cached: { stops, ...position, timestamp: Date.now() } });
+    const railTab = element();
+    railTab.dataset.transportMode = 'rail';
+    railTab.closest = selector => selector.includes('[data-transport-mode]') ? railTab : null;
+    fixture.document.fire('click', { target: railTab }, true);
+    assert.deepEqual(fixture.clearedWatches, [0]);
+    fixture.document.visibilityState = 'hidden';
+    fixture.document.fire('visibilitychange');
+    fixture.document.visibilityState = 'visible';
+    fixture.document.fire('visibilitychange');
+    fixture.window.fire('pageshow', { persisted: true });
+    assert.equal(fixture.requests.length, 0);
+    assert.equal(fixture.watches.length, 1);
+    fixture.button.fire('click');
+    assert.equal(fixture.requests.length, 1);
+    fixture.requests[0].success(positionAt());
+    assert.equal(fixture.watches.length, 2);
+    fixture.window.fire('pagehide');
+    assert.deepEqual(fixture.clearedWatches, [0, 1]);
 });
 
 test('manual refresh bypasses caches and retries transient location errors without stale GPS', () => {

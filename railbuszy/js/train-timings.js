@@ -385,7 +385,14 @@
     else el.textContent = '';
   }
 
-  function selectStation(station) {
+  function setStationParameter(station) {
+    const url = new URL(window.location.href);
+    if (station) url.searchParams.set('station', station);
+    else url.searchParams.delete('station');
+    window.history?.replaceState(null, '', url);
+  }
+
+  function selectStation(station, updateUrl = true) {
     selected = station;
     searchInput.value = station.name;
     clearBtn.classList.add('visible');
@@ -394,6 +401,7 @@
     contentSection.style.display = 'block';
     $('ttToolbar').hidden = false;
     placeholder.style.display = 'none';
+    if (updateUrl) setStationParameter(station.name);
     try { localStorage.setItem('buszy_tt_station', station.name); } catch (e) { /* storage unavailable */ }
     renderStation();
     scheduleTick();
@@ -444,6 +452,7 @@
       contentSection.style.display = 'none';
       $('ttToolbar').hidden = true;
       placeholder.style.display = '';
+      setStationParameter(null);
       try {
         localStorage.removeItem('buszy_tt_station');
         localStorage.removeItem('railbuddy_tt_station');
@@ -455,8 +464,16 @@
     try {
       saved = localStorage.getItem('buszy_tt_station') || localStorage.getItem('railbuddy_tt_station');
     } catch (e) { /* ignore */ }
-    const match = saved && stations.find(s => s.name === saved);
-    if (match) selectStation(match);
+    const requested = new URLSearchParams(window.location.search).get('station')?.trim();
+    const match = requested
+      ? stations.find(s => s.name.toLowerCase() === requested.toLowerCase())
+      : saved && stations.find(s => s.name === saved);
+    if (match) selectStation(match, false);
+    else if (requested) {
+      searchInput.value = requested;
+      showResults(requested);
+      placeholder.querySelector('p').textContent = `No station found for "${requested}". Search or select a station above.`;
+    }
   }
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshNow(); });

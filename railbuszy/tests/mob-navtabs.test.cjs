@@ -295,3 +295,15 @@ test('the shared script adds the fixed backdrop once, outside the transformed na
     const home = createNavigation(false, false, false, { backdrop: true });
     assert.equal(home.inserted.length, 0);
 });
+
+test('home mobile cards match Bus Services instead of layering backdrop filters over the fixed chrome', () => {
+    const home = fs.readFileSync(path.join(__dirname, '..', 'css', 'main-page.css'), 'utf8');
+    const services = fs.readFileSync(path.join(__dirname, '..', 'css', 'abs.css'), 'utf8');
+    const shared = fs.readFileSync(path.join(__dirname, '..', 'css', 'style-buszy.css'), 'utf8');
+    assert.match(home, /@media \(max-width: 994px\)\s*\{\s*#pinned\s*\{\s*isolation: isolate/);
+    assert.match(home, /@media \(max-width: 994px\)\s*\{\s*\/\*[^*]+\*\/\s*\.bus-stop\s*\{[^}]*background-color: #fbfdff;[^}]*-webkit-backdrop-filter: none;[^}]*backdrop-filter: none;/);
+    assert.match(home, /body\.dark-mode \.bus-stop\s*\{\s*background-color: #2b3e49;\s*\}/);
+    assert.match(services, /body\.dark-mode \.bus-service-card\s*\{\s*background-color: #2b3e49/);
+    assert.doesNotMatch(services, /backdrop-filter/);
+    assert.doesNotMatch(shared, /\.mobile-nav-backdrop::before/);
+});

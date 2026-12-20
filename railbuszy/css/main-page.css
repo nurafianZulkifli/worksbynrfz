@@ -592,9 +592,41 @@
       border-color: rgba(255, 255, 255, 0.35);
   }
 
+  .list-section-header .category-tab[data-category="nearby"].active {
+      --nearby-pulse-color: #1f84a2;
+      position: relative;
+  }
+
+  .list-section-header .category-tab[data-category="nearby"].active::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border: 2px solid var(--nearby-pulse-color);
+      border-radius: inherit;
+      opacity: 0;
+      pointer-events: none;
+      animation: nearby-refresh-pulse 2s ease-out infinite;
+  }
+
+  @keyframes nearby-refresh-pulse {
+      0% {
+          opacity: 0.85;
+          transform: scale(0.95);
+      }
+
+      65%, 100% {
+          opacity: 0;
+          transform: scale(1.08);
+      }
+  }
+
   body.dark-mode .list-section-header .category-tab {
       background: #176981;
       color: #fff;
+  }
+
+  body.dark-mode .list-section-header .category-tab[data-category="nearby"].active {
+      --nearby-pulse-color: #75d5ed;
   }
 
   body.dark-mode .list-section-header .category-tab.active {
@@ -630,8 +662,21 @@
       }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+      .list-section-header .category-tab[data-category="nearby"].active::after {
+          animation: none;
+          opacity: 0.65;
+      }
+  }
+
   #pinned {
       scroll-margin-top: 24px;
+  }
+
+  @media (max-width: 994px) {
+      #pinned {
+          isolation: isolate;
+      }
   }
 
   @media (min-width: 769px) {
@@ -792,16 +837,14 @@
       gap: 0;
       min-width: 0;
       padding: 1rem;
-      border: 1px solid #ddd;
       border-radius: 34px;
-      background: #fff;
+      background: #e4f0f3;
       box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   }
 
   body.dark-mode .bus-stop-arrivals-summary .busNo-card {
-      background: #253742;
+      background: #21323d;
       border-color: #2b2b2b33;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.233), 0 4px 12px rgba(0, 0, 0, 0.1);
   }
 
   .arrival-service-header {
@@ -910,7 +953,7 @@
       width: 85px;
       min-width: 0;
       padding: 0;
-      font-size: 25px;
+      font-size: 20px;
   }
 
   .bus-stop-arrivals-summary .arrival-fleet {
@@ -2142,10 +2185,10 @@
 
     .train-nearby-card {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas:
-            "heading status"
-            "button status";
+            "heading button"
+            "status button";
         align-items: center;
         gap: 0.75rem 1.5rem;
         padding: 1.25em;
@@ -2161,26 +2204,16 @@
 
     .train-nearby-card > p {
         grid-area: status;
-        justify-self: center;
+        justify-self: start;
         margin: 0;
-        text-align: center;
+        padding-left: 36px;
+        text-align: left;
     }
 
     .train-nearby-card .train-locate-button {
         grid-area: button;
-        justify-self: start;
-    }
-
-    @media (min-width: 546px) {
-        .train-nearby-card {
-            grid-template-areas:
-                "heading button"
-                ". status";
-        }
-
-        .train-nearby-card .train-locate-button {
-            justify-self: center;
-        }
+        justify-self: end;
+        align-self: center;
     }
 
     .train-nearby-card-heading,
@@ -2193,6 +2226,11 @@
     .train-nearby-card-heading > i {
         color: #2f91bd;
         font-size: 1.5rem;
+        flex-shrink: 0;
+    }
+
+    .train-nearby-card-heading > div {
+        min-width: 0;
     }
 
     .train-section-label {
@@ -2211,8 +2249,9 @@
     }
 
     .train-nearby-card p {
-        margin: 12px 0;
+        margin: 0;
         color: #5b7180;
+        line-height: 1.4;
     }
 
     .train-locate-button {
@@ -2224,6 +2263,7 @@
         cursor: pointer;
         font: inherit;
         font-weight: 700;
+        white-space: nowrap;
     }
 
     .train-locate-button:disabled {
@@ -2551,6 +2591,11 @@
           text-align: left;
       }
 
+      .train-nearby-card .train-locate-button {
+          justify-self: stretch;
+          width: 100%;
+      }
+
       .transport-tab {
           gap: 7px;
           padding: 9px 10px;
@@ -2571,10 +2616,35 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 0.5rem;
+    width: fit-content;
+    max-width: 100%;
+    color: inherit;
+    text-decoration: none;
 }
 
 .train-nearby-station-title h2 {
     margin: 4px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.train-nearby-station-title[href]:hover h2 {
+    text-decoration: underline;
+}
+
+.train-nearby-station-title:focus-visible {
+    border-radius: 6px;
+    outline: 2px solid #2f91bd;
+    outline-offset: 4px;
+}
+
+.train-nearby-arrow {
+    margin-top: 4px;
+    color: #2f91bd;
+    font-size: 0.85rem;
+}
+
+.train-nearby-station-title:not([href]) .train-nearby-arrow {
+    display: none;
 }
 
 .train-station-code {
@@ -2614,6 +2684,19 @@ body.dark-mode .train-station-code {
         background-color: rgba(43, 62, 73, 0.82);
         border-color: rgba(255, 255, 255, 0.07);
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    @media (max-width: 994px) {
+        /* Keep mobile cards opaque like Bus Services; nested WebKit backdrop filters can paint over fixed chrome. */
+        .bus-stop {
+            background-color: #fbfdff;
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+
+        body.dark-mode .bus-stop {
+            background-color: #2b3e49;
+        }
     }
 
     #cv-bat::before {

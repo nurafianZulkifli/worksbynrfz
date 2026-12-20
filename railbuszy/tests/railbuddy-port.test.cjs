@@ -78,14 +78,16 @@ test('home places the icon tabs beside the list heading and removes the large re
     assert.equal($('#cv-bat .category-tabs').length, 0);
     assert.equal($('#refresh-nearby-btn').length, 0);
     assert.deepEqual(header.find('[data-category]').toArray().map(el => [$(el).attr('data-category'), $(el).attr('aria-label'), $(el).attr('aria-pressed')]),
-        [['nearby', 'Nearby bus stops', 'true'], ['pinned', 'Pinned bus stops', 'false'], ['all', 'All bus stops', 'false']]);
+        [['nearby', 'Nearby bus stops; tap when selected to refresh', 'true'], ['pinned', 'Pinned bus stops', 'false'], ['all', 'All bus stops', 'false']]);
     assert.equal($('#nearby-location-status').attr('role'), 'status');
 });
 
-test('home adds spacing around the list controls and moves the station button on desktop only', () => {
+test('home aligns station details and places the locate button beside them on wider screens', () => {
     const css = fs.readFileSync(path.join(root, 'css', 'main-page.css'), 'utf8');
     assert.match(css, /\.list-section-header\s*\{[^}]*margin:\s*2rem 1rem 0\.75rem;/);
-    assert.match(css, /@media \(min-width: 546px\)\s*\{\s*\.train-nearby-card\s*\{\s*grid-template-areas:\s*"heading button"\s*"\. status";\s*\}\s*\.train-nearby-card \.train-locate-button\s*\{\s*justify-self:\s*center;/);
+    assert.match(css, /\.train-nearby-card\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto;[^}]*grid-template-areas:\s*"heading button"\s*"status button";/);
+    assert.match(css, /\.train-nearby-card \.train-locate-button\s*\{[^}]*justify-self:\s*end;[^}]*align-self:\s*center;/);
+    assert.match(css, /\.train-nearby-card > p\s*\{[^}]*justify-self:\s*start;[^}]*padding-left:\s*36px;/);
     assert.match(css, /@media \(max-width: 545px\)\s*\{[\s\S]*?\.train-nearby-card\s*\{\s*grid-template-columns:[^}]*grid-template-areas:\s*"heading"\s*"status"\s*"button";/);
 });
 

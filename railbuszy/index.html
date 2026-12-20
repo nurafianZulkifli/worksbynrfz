@@ -36,8 +36,8 @@
     <link rel="stylesheet" href="../css/pwa-styles.css">
     <link rel="stylesheet" href="../css/dark-mode.css">
     <!-- Page Specific Stylesheet -->
-    <link rel="stylesheet" href="./css/style-buszy.css?v=20261220-4">
-    <link rel="stylesheet" href="./css/main-page.css">
+    <link rel="stylesheet" href="./css/style-buszy.css?v=20261220-5">
+    <link rel="stylesheet" href="./css/main-page.css?v=20261220-5">
     <link rel="stylesheet" href="./css/ios-safari.css?v=20261220-4">
 
     <!-- Bus Service Tab Styling -->
@@ -254,7 +254,7 @@
                             <i class="fa-kit fa-lta-bus"></i>&nbsp;
                             Bus Service
                         </button>
-                        <button class="category-tab active" data-category="nearby" type="button" aria-label="Nearby bus stops" title="Nearby bus stops" aria-pressed="true">
+                        <button class="category-tab active" data-category="nearby" type="button" aria-label="Nearby bus stops; tap when selected to refresh" title="Nearby bus stops - tap when selected to refresh" aria-pressed="true">
                             <i class="fa-kit fa-lta-location" aria-hidden="true"></i>
                         </button>
                         <button class="category-tab" data-category="pinned" type="button" aria-label="Pinned bus stops" title="Pinned bus stops" aria-pressed="false">
@@ -328,10 +328,11 @@
                     <i class="fa-kit fa-lta-location" aria-hidden="true"></i>
                     <div>
                         <span class="train-section-label">Nearby train station</span>
-                        <div class="train-nearby-station-title">
+                        <a class="train-nearby-station-title" id="nearest-train-link" aria-disabled="true">
                             <span class="train-station-code" id="nearest-train-code" hidden></span>
                             <h2 id="nearest-train-name">Find a station near you</h2>
-                        </div>
+                            <i class="fa-regular fa-arrow-right train-nearby-arrow" aria-hidden="true"></i>
+                        </a>
                     </div>
                 </div>
                 <p>

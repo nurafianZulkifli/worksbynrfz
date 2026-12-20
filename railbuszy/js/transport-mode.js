@@ -7,6 +7,7 @@
     const nearestTrainName = document.getElementById('nearest-train-name');
     const nearestTrainCode = document.getElementById('nearest-train-code');
     const nearestTrainStatus = document.getElementById('nearest-train-status');
+    const nearestTrainLink = document.getElementById('nearest-train-link');
     if (!transportTabs.length || !busContent || !trainContent) return;
 
     const transportModeKey = 'buszy-transport-mode';
@@ -84,6 +85,13 @@
 
     function findNearbyStation() {
         nearestTrainCode.hidden = true;
+        nearestTrainName.textContent = 'Find a station near you';
+        if (nearestTrainLink) {
+            nearestTrainLink.removeAttribute('href');
+            nearestTrainLink.removeAttribute('title');
+            nearestTrainLink.removeAttribute('aria-label');
+            nearestTrainLink.setAttribute('aria-disabled', 'true');
+        }
         if (!navigator.geolocation) {
             nearestTrainStatus.textContent = 'Location is not supported by this browser.';
             trainLocateButton.disabled = true;
@@ -110,6 +118,12 @@
                 nearestTrainCode.style.setProperty('--station-line-color', lineColors[lineKey] || '#607d96');
                 nearestTrainCode.style.setProperty('--station-code-color', lineKey === 'CC' ? '#111' : '#fff');
                 nearestTrainCode.hidden = !code;
+                if (nearestTrainLink) {
+                    nearestTrainLink.href = `train-timings.html?station=${encodeURIComponent(nearest.name)}`;
+                    nearestTrainLink.title = `View train timings for ${nearest.name}`;
+                    nearestTrainLink.setAttribute('aria-label', nearestTrainLink.title);
+                    nearestTrainLink.setAttribute('aria-disabled', 'false');
+                }
                 nearestTrainStatus.textContent = formatDistance(nearest.distance);
             } catch (error) {
                 nearestTrainStatus.textContent = 'Nearby train stations are unavailable right now.';

@@ -405,20 +405,19 @@ function initializeGeolocationSearch() {
     window.requestNearbyBusStops = requestLocation;
     requestLocation(false);
 
-    window.addEventListener('pageshow', event => {
-        if (event.persisted) requestLocation(true);
-    });
+    window.addEventListener('pagehide', stopNearbyTracking);
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') stopNearbyTracking();
-        else if (nearbyTabIsActive()) requestLocation(true);
     });
     document.addEventListener('click', event => {
-        if (event.target.closest('#category-tabs .category-tab, [data-transport-mode]')) {
-            if (nearbyTabIsActive()) startNearbyTracking();
-            else stopNearbyTracking();
+        const tab = event.target.closest('#category-tabs .category-tab, #bus-service-tab, [data-transport-mode]');
+        if (!tab) return;
+        if (tab.getAttribute('data-category') === 'nearby') {
+            if (tab.classList.contains('active') && !tab.disabled) refreshNearbyBusStops();
+        } else {
+            stopNearbyTracking();
         }
-    });
-    document.querySelector('.category-tab[data-category="nearby"]')?.addEventListener('click', refreshNearbyBusStops);
+    }, true);
 }
 
 // Execute geolocation initialization immediately or on DOMContentLoaded
@@ -730,7 +729,7 @@ function displayBusStops(busStops, isCached = true) {
     if (mobileBottomNav) mobileBottomNav.classList.remove('nav-disabled');
 }
 
-// Refresh nearby bus stops - called when nearby tab is clicked
+// Refresh nearby bus stops when the already-selected tab is clicked.
 function refreshNearbyBusStops() {
     if (window.requestNearbyBusStops) window.requestNearbyBusStops(true);
 }
