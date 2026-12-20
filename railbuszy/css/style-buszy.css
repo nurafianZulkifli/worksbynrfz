@@ -1627,14 +1627,31 @@ body.dark-mode .alerts-indicator-dot {
         position: absolute;
         left: 0;
         right: 0;
-        bottom: 0;
-        height: calc(120px + env(safe-area-inset-bottom));
+        bottom: calc(0px - env(safe-area-inset-bottom, 0px));
+        height: calc(160px + env(safe-area-inset-bottom, 0px));
         background: linear-gradient(to top, #f5faff 0%, rgba(245, 250, 255, 0) 100%);
         pointer-events: none;
+        z-index: 0;
     }
 
     body.dark-mode .mobile-bottom-nav::before {
         background: linear-gradient(to top, #0f222c 35%, #0f222c 100%);
+    }
+
+    .mobile-bottom-nav::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: calc(0px - env(safe-area-inset-bottom, 0px));
+        height: calc(160px + env(safe-area-inset-bottom, 0px));
+        background: linear-gradient(to top, #f5faff 0, #f5faff 65px, rgba(245, 250, 255, 0) 100%);
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    body.dark-mode .mobile-bottom-nav::after {
+        background: linear-gradient(to top, #0f222c 0, #0f222c 65px, rgba(15, 34, 44, 0) 100%);
     }
 
     .mobile-bottom-nav ul {
@@ -1651,6 +1668,8 @@ body.dark-mode .alerts-indicator-dot {
         pointer-events: auto;
         transition: transform 0.3s ease;
         transform-origin: bottom center;
+        position: relative;
+        z-index: 1;
     }
 
     .mobile-bottom-nav.shrunk ul {

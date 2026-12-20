@@ -28,10 +28,6 @@
     }
 
     @media (max-width: 994px) {
-        .mobile-bottom-nav::before {
-            bottom: calc(0px - env(safe-area-inset-bottom, 0px));
-        }
-
         .breadcrumb.breadcrumb-fixed {
             top: max(20px, env(safe-area-inset-top, 20px));
         }
