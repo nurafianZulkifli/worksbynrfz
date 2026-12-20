@@ -311,40 +311,33 @@ test('home and menu declare matching light and dark browser chrome colors', () =
     }
 });
 
-test('the mobile nav itself covers the area below the layout viewport', () => {
+test('the mobile nav paints directly in the viewport without a transform containing block', () => {
     const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style-buszy.css'), 'utf8');
     const safari = fs.readFileSync(path.join(__dirname, '..', 'css', 'ios-safari.css'), 'utf8');
     const home = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-    const backdrop = css.match(/\.mobile-nav-backdrop\s*\{([^}]+)\}/)[1];
-    const paint = css.match(/\.mobile-nav-backdrop::before\s*\{([^}]+)\}/)[1];
-    assert.match(backdrop, /position: fixed/);
-    assert.match(backdrop, /top: 0/);
-    assert.match(backdrop, /height: 100vh;\s*height: 100lvh/);
-    assert.match(backdrop, /overflow: visible/);
-    assert.match(backdrop, /pointer-events: none/);
-    assert.match(backdrop, /z-index: 1019/);
-    assert.match(paint, /position: absolute/);
-    assert.match(paint, /top: var\(--mobile-nav-backdrop-top, calc\(100vh - 160px\)\);\s*top: var\(--mobile-nav-backdrop-top, calc\(100dvh - 160px\)\)/);
-    assert.match(paint, /height: calc\(260px \+ var\(--mobile-nav-chrome-gap, 0px\) \+ env\(safe-area-inset-bottom, 0px\)\)/);
-    assert.match(paint, /#f5faff calc\(205px \+ var\(--mobile-nav-chrome-gap, 0px\)\)/);
-    assert.match(css, /body\.dark-mode \.mobile-nav-backdrop::before\s*\{[^}]*#0f222c calc\(205px \+ var\(--mobile-nav-chrome-gap, 0px\)\)/);
+    const nav = css.match(/\.mobile-bottom-nav\s*\{([^}]+)\}/g).find(rule => rule.includes('position: fixed'));
+    const before = css.match(/\.mobile-bottom-nav::before\s*\{([^}]+)\}/)[1];
+    const after = css.match(/\.mobile-bottom-nav::after\s*\{([^}]+)\}/)[1];
+    assert.match(nav, /position: fixed/);
+    assert.doesNotMatch(nav, /transform:|will-change:/);
+    assert.match(before, /position: fixed/);
+    assert.match(after, /position: fixed/);
+    assert.match(after, /bottom: calc\(-100px - env\(safe-area-inset-bottom, 0px\)\)/);
+    assert.match(after, /height: calc\(260px \+ env\(safe-area-inset-bottom, 0px\)\)/);
+    assert.match(after, /#f5faff 165px/);
+    assert.match(css, /body\.dark-mode \.mobile-bottom-nav::after\s*\{[^}]*#0f222c 165px/);
     assert.match(css, /body\.dark-mode \.mobile-bottom-nav ul\s*\{\s*background: #1f2f38;/);
-    assert.match(css, /\.mobile-nav-backdrop ~ \.mobile-bottom-nav::before,\s*\.mobile-nav-backdrop ~ \.mobile-bottom-nav::after\s*\{\s*display: none/);
+    assert.doesNotMatch(css, /\.mobile-nav-backdrop/);
     assert.doesNotMatch(home, /<div class="mobile-nav-backdrop"/);
     assert.doesNotMatch(safari, /body::after/);
     assert.match(safari, /:root\.dark-mode,\s*:root:has\(body\.dark-mode\)\s*\{\s*background-color: #0f222c/);
 });
 
-test('the shared script adds the backdrop once, outside the transformed navigation', () => {
+test('the shared script leaves navigation painting to the shared CSS', () => {
     const nav = createNavigation();
-    assert.equal(nav.inserted.length, 1);
-    assert.equal(nav.inserted[0].element.className, 'mobile-nav-backdrop');
-    assert.equal(nav.inserted[0].element.attributes['aria-hidden'], 'true');
-    assert.equal(nav.inserted[0].reference.parentNode.insertBefore instanceof Function, true);
-
+    assert.equal(nav.inserted.length, 0);
     const home = createNavigation(false, false, false, { backdrop: true });
     assert.equal(home.inserted.length, 0);
-    assert.equal(home.backdropProperties['--mobile-nav-backdrop-top'], '684px');
 });
 
 test('home uses the same navigation assets and fallback markup as Bus Services', () => {
@@ -358,21 +351,7 @@ test('home uses the same navigation assets and fallback markup as Bus Services',
     assert.doesNotMatch(services, /<div class="mobile-nav-backdrop"/);
 });
 
-test('backdrop tracks document scrolling and the Safari toolbar gap', () => {
-    const nav = createNavigation(true);
-    nav.setLayoutHeight(844);
-    nav.moveViewport(200, 744, 'scroll');
-    assert.equal(nav.backdropProperties['--mobile-nav-backdrop-top'], '584px');
-    assert.equal(nav.backdropProperties['--mobile-nav-chrome-gap'], '100px');
-    nav.moveViewport(250, 700, 'resize', 20);
-    assert.equal(nav.backdropProperties['--mobile-nav-chrome-gap'], '124px');
-    assert.equal(nav.backdropProperties['--mobile-nav-backdrop-top'], '540px');
-    nav.moveViewport(400, 844, 'resize');
-    assert.equal(nav.backdropProperties['--mobile-nav-backdrop-top'], '684px');
-    assert.equal(nav.backdropProperties['--mobile-nav-chrome-gap'], '0px');
-});
-
-test('the backdrop stays at the viewport bottom rather than extending the document while scrolling', () => {
+test('navigation does not change document geometry while scrolling', () => {
     for (const visualViewport of [false, true]) {
         const nav = createNavigation(visualViewport);
         nav.setLayoutHeight(844);
@@ -380,7 +359,6 @@ test('the backdrop stays at the viewport bottom rather than extending the docume
         const scroll = y => visualViewport ? nav.moveViewport(y, 844) : nav.scrollTo(y);
         for (const y of [0, 500, 756, 1000, 756, 0]) {
             scroll(y);
-            assert.equal(nav.backdropProperties['--mobile-nav-backdrop-top'], '684px');
             assert.equal(nav.root.scrollHeight, 1600);
         }
     }

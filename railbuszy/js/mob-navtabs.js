@@ -31,42 +31,6 @@
     new MutationObserver(syncBrowserTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 })();
 
-// Safari can leave the browser toolbar outside the visual viewport; track it in document coordinates.
-(function () {
-    var nav = document.querySelector('.mobile-bottom-nav');
-    if (!nav) return;
-    var backdrop = document.querySelector('.mobile-nav-backdrop');
-    if (!backdrop) {
-        backdrop = document.createElement('div');
-        backdrop.className = 'mobile-nav-backdrop';
-        backdrop.setAttribute('aria-hidden', 'true');
-        nav.parentNode.insertBefore(backdrop, nav);
-    }
-
-    var viewport = window.visualViewport;
-
-    function positionBackdrop() {
-        if (window.innerWidth > 994) return;
-        var offset = viewport ? viewport.offsetTop || 0 : 0;
-        var visibleHeight = viewport && viewport.height ? viewport.height : window.innerHeight;
-        var scrollTop = viewport && typeof viewport.pageTop === 'number' ? viewport.pageTop : window.scrollY + offset;
-        var gap = Math.max(0, window.innerHeight - offset - visibleHeight);
-        var top = scrollTop - window.scrollY + visibleHeight - 160;
-        backdrop.style.setProperty('--mobile-nav-backdrop-top', top + 'px');
-        backdrop.style.setProperty('--mobile-nav-chrome-gap', gap + 'px');
-    }
-
-    positionBackdrop();
-    window.addEventListener('scroll', positionBackdrop, { passive: true });
-    window.addEventListener('resize', positionBackdrop);
-    window.addEventListener('orientationchange', positionBackdrop);
-    window.addEventListener('pageshow', positionBackdrop);
-    if (viewport) {
-        viewport.addEventListener('scroll', positionBackdrop, { passive: true });
-        viewport.addEventListener('resize', positionBackdrop, { passive: true });
-    }
-})();
-
 // Keep the shared Buszy navigation aligned with the selected transport mode.
 (function () {
     var modeKey = 'buszy-transport-mode';

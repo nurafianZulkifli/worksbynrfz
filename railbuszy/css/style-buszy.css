@@ -1713,8 +1713,6 @@ body.dark-mode .alerts-indicator-dot {
         justify-content: center;
         pointer-events: none;
         padding-bottom: env(safe-area-inset-bottom);
-        will-change: transform;
-        transform: translateZ(0);
         transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
     }
 
@@ -1722,43 +1720,10 @@ body.dark-mode .alerts-indicator-dot {
         transition: transform 0.22s cubic-bezier(0.4, 0, 1, 1);
     }
 
-    /* Stay out of document scrolling, but span Safari's large viewport beneath its toolbar. */
-    .mobile-nav-backdrop {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 100vh;
-        height: 100lvh;
-        overflow: visible;
-        pointer-events: none;
-        z-index: 1019;
-    }
-
-    .mobile-nav-backdrop::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: var(--mobile-nav-backdrop-top, calc(100vh - 160px));
-        top: var(--mobile-nav-backdrop-top, calc(100dvh - 160px));
-        height: calc(260px + var(--mobile-nav-chrome-gap, 0px) + env(safe-area-inset-bottom, 0px));
-        background: linear-gradient(to top, #f5faff 0, #f5faff calc(205px + var(--mobile-nav-chrome-gap, 0px)), rgba(245, 250, 255, 0) 100%);
-    }
-
-    body.dark-mode .mobile-nav-backdrop::before {
-        background: linear-gradient(to top, #0f222c 0, #0f222c calc(205px + var(--mobile-nav-chrome-gap, 0px)), rgba(15, 34, 44, 0) 100%);
-    }
-
-    .mobile-nav-backdrop ~ .mobile-bottom-nav::before,
-    .mobile-nav-backdrop ~ .mobile-bottom-nav::after {
-        display: none;
-    }
-
-    /* Fallback for pages where the navigation script has not run yet. */
+    /* The nav itself paints the same viewport-backed area as Bus Services. */
     .mobile-bottom-nav::before {
         content: '';
-        position: absolute;
+        position: fixed;
         left: 0;
         right: 0;
         bottom: calc(-100px - env(safe-area-inset-bottom, 0px));
@@ -1774,7 +1739,7 @@ body.dark-mode .alerts-indicator-dot {
 
     .mobile-bottom-nav::after {
         content: '';
-        position: absolute;
+        position: fixed;
         left: 0;
         right: 0;
         bottom: calc(-100px - env(safe-area-inset-bottom, 0px));
