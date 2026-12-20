@@ -1720,21 +1720,21 @@ body.dark-mode .alerts-indicator-dot {
         transition: transform 0.22s cubic-bezier(0.4, 0, 1, 1);
     }
 
-    /* The nav itself paints the same viewport-backed area as Bus Services. */
+    /* Anchor the paint to the navigation so Safari's toolbar cannot expose the gap below it. */
     .mobile-bottom-nav::before {
         content: '';
-        position: fixed;
+        position: absolute;
         left: 0;
         right: 0;
-        bottom: calc(-100px - env(safe-area-inset-bottom, 0px));
+        bottom: calc(-140px - env(safe-area-inset-bottom, 0px));
         height: calc(320px + env(safe-area-inset-bottom, 0px));
-        background: linear-gradient(to top, #f5faff 0, #f5faff 240px, rgba(245, 250, 255, 0) 100%);
+        background: linear-gradient(to top, #f5faff 0, #f5faff 260px, rgba(245, 250, 255, 0) 100%);
         pointer-events: none;
         z-index: 0;
     }
 
     body.dark-mode .mobile-bottom-nav::before {
-        background: linear-gradient(to top, #0f222c 0, #0f222c 240px, rgba(15, 34, 44, 0) 100%);
+        background: linear-gradient(to top, #0f222c 0, #0f222c 260px, rgba(15, 34, 44, 0) 100%);
     }
 
     .mobile-bottom-nav::after {
@@ -2709,11 +2709,11 @@ img[src*="favicon"] {
         }
 
         .mobile-bottom-nav::before {
-            background: linear-gradient(to top, #f5faff 0, #f5faff 240px, rgba(245, 250, 255, 0) 100%);
+            background: linear-gradient(to top, #f5faff 0, #f5faff 260px, rgba(245, 250, 255, 0) 100%);
         }
 
         body.dark-mode .mobile-bottom-nav::before {
-            background: linear-gradient(to top, #0f222c 0, #0f222c 240px, rgba(15, 34, 44, 0) 100%);
+            background: linear-gradient(to top, #0f222c 0, #0f222c 260px, rgba(15, 34, 44, 0) 100%);
         }
 
         .mobile-bottom-nav ul {

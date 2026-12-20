@@ -311,7 +311,7 @@ test('home and menu declare matching light and dark browser chrome colors', () =
     }
 });
 
-test('the mobile nav paints directly in the viewport without a transform containing block', () => {
+test('the mobile nav paints below its own edge without a transform containing block', () => {
     const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style-buszy.css'), 'utf8');
     const safari = fs.readFileSync(path.join(__dirname, '..', 'css', 'ios-safari.css'), 'utf8');
     const home = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -320,13 +320,13 @@ test('the mobile nav paints directly in the viewport without a transform contain
     const after = css.match(/\.mobile-bottom-nav::after\s*\{([^}]+)\}/)[1];
     assert.match(nav, /position: fixed/);
     assert.doesNotMatch(nav, /transform:|will-change:/);
-    assert.match(before, /position: fixed/);
+    assert.match(before, /position: absolute/);
     assert.match(after, /content: none/);
-    assert.match(before, /bottom: calc\(-100px - env\(safe-area-inset-bottom, 0px\)\)/);
+    assert.match(before, /bottom: calc\(-140px - env\(safe-area-inset-bottom, 0px\)\)/);
     assert.match(before, /height: calc\(320px \+ env\(safe-area-inset-bottom, 0px\)\)/);
-    assert.match(before, /#f5faff 240px/);
-    assert.match(css, /body\.dark-mode \.mobile-bottom-nav::before\s*\{[^}]*#0f222c 240px/);
-    assert.doesNotMatch(css, /mask-image: linear-gradient\(to top, black 0, black 240px, transparent 100%\)/);
+    assert.match(before, /#f5faff 260px/);
+    assert.match(css, /body\.dark-mode \.mobile-bottom-nav::before\s*\{[^}]*#0f222c 260px/);
+    assert.doesNotMatch(css, /mask-image: linear-gradient\(to top, black 0, black 260px, transparent 100%\)/);
     assert.match(css, /body\.dark-mode \.mobile-bottom-nav ul\s*\{\s*background: #1f2f38;/);
     assert.doesNotMatch(css, /\.mobile-nav-backdrop/);
     assert.doesNotMatch(home, /<div class="mobile-nav-backdrop"/);
@@ -345,7 +345,7 @@ test('home uses the same navigation assets and fallback markup as Bus Services',
     const home = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const services = fs.readFileSync(path.join(__dirname, '..', 'abs.html'), 'utf8');
     for (const asset of ['css/style-buszy.css', 'css/ios-safari.css?v=20261220-2', 'js/mob-navtabs.js', 'buszy-subp.js']) {
-        const path = asset === 'css/style-buszy.css' ? `${asset}?v=20261220-12` : asset;
+        const path = asset === 'css/style-buszy.css' ? `${asset}?v=20261221-1` : asset;
         assert.ok(home.includes(`"./${path}"`), asset);
         assert.ok(services.includes(`"./${path}"`) || services.includes(`"${path}"`), asset);
     }
