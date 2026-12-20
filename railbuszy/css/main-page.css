@@ -500,18 +500,7 @@
       margin: 0 !important;
       margin-bottom: 2em;
       padding-top: 0 !important;
-      position: static !important;
-      z-index: auto;
       clear: both;
-      transform: none;
-      pointer-events: none;
-  }
-
-  .pinned .bus-stop,
-  .pinned button,
-  .pinned a,
-  .pinned .list-group {
-      pointer-events: auto;
   }
 
   .pinned .about-me-summ {
@@ -671,12 +660,6 @@
 
   #pinned {
       scroll-margin-top: 24px;
-  }
-
-  @media (max-width: 994px) {
-      #pinned {
-          isolation: isolate;
-      }
   }
 
   @media (min-width: 769px) {

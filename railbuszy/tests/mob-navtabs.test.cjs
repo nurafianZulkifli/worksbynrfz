@@ -326,8 +326,9 @@ test('the mobile nav itself covers the area below the layout viewport', () => {
     assert.match(paint, /position: absolute/);
     assert.match(paint, /top: var\(--mobile-nav-backdrop-top, calc\(100vh - 160px\)\);\s*top: var\(--mobile-nav-backdrop-top, calc\(100dvh - 160px\)\)/);
     assert.match(paint, /height: calc\(260px \+ var\(--mobile-nav-chrome-gap, 0px\) \+ env\(safe-area-inset-bottom, 0px\)\)/);
-    assert.match(paint, /#f5faff calc\(165px \+ var\(--mobile-nav-chrome-gap, 0px\)\)/);
-    assert.match(css, /body\.dark-mode \.mobile-nav-backdrop::before\s*\{[^}]*#0f222c calc\(165px \+ var\(--mobile-nav-chrome-gap, 0px\)\)/);
+    assert.match(paint, /#f5faff calc\(205px \+ var\(--mobile-nav-chrome-gap, 0px\)\)/);
+    assert.match(css, /body\.dark-mode \.mobile-nav-backdrop::before\s*\{[^}]*#0f222c calc\(205px \+ var\(--mobile-nav-chrome-gap, 0px\)\)/);
+    assert.match(css, /body\.dark-mode \.mobile-bottom-nav ul\s*\{\s*background: #1f2f38;/);
     assert.match(css, /\.mobile-nav-backdrop ~ \.mobile-bottom-nav::before,\s*\.mobile-nav-backdrop ~ \.mobile-bottom-nav::after\s*\{\s*display: none/);
     assert.match(home, /<div class="mobile-nav-backdrop" aria-hidden="true"><\/div>\s*<nav class="mobile-bottom-nav">/);
     assert.doesNotMatch(safari, /body::after/);
@@ -378,7 +379,8 @@ test('home mobile cards match Bus Services instead of layering backdrop filters 
     const home = fs.readFileSync(path.join(__dirname, '..', 'css', 'main-page.css'), 'utf8');
     const services = fs.readFileSync(path.join(__dirname, '..', 'css', 'abs.css'), 'utf8');
     const shared = fs.readFileSync(path.join(__dirname, '..', 'css', 'style-buszy.css'), 'utf8');
-    assert.match(home, /@media \(max-width: 994px\)\s*\{\s*#pinned\s*\{\s*isolation: isolate/);
+    assert.doesNotMatch(home, /#pinned\s*\{\s*isolation: isolate/);
+    assert.doesNotMatch(home, /\.pinned\s*\{[^}]*pointer-events: none/);
     assert.match(home, /@media \(max-width: 994px\)\s*\{\s*\/\*[^*]+\*\/\s*\.bus-stop\s*\{[^}]*background-color: #fbfdff;[^}]*-webkit-backdrop-filter: none;[^}]*backdrop-filter: none;/);
     assert.match(home, /body\.dark-mode \.bus-stop\s*\{\s*background-color: #2b3e49;\s*\}/);
     assert.match(services, /body\.dark-mode \.bus-service-card\s*\{\s*background-color: #2b3e49/);
