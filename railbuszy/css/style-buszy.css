@@ -1722,10 +1722,15 @@ body.dark-mode .alerts-indicator-dot {
         transition: transform 0.22s cubic-bezier(0.4, 0, 1, 1);
     }
 
-    /* A fixed parent keeps the backdrop out of the document's scrollable overflow. */
+    /* Stay out of document scrolling, but span Safari's large viewport beneath its toolbar. */
     .mobile-nav-backdrop {
         position: fixed;
-        inset: 0;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 100vh;
+        height: 100lvh;
+        overflow: visible;
         pointer-events: none;
         z-index: 1019;
     }
@@ -1736,6 +1741,7 @@ body.dark-mode .alerts-indicator-dot {
         left: 0;
         right: 0;
         top: var(--mobile-nav-backdrop-top, calc(100vh - 160px));
+        top: var(--mobile-nav-backdrop-top, calc(100dvh - 160px));
         height: calc(260px + var(--mobile-nav-chrome-gap, 0px) + env(safe-area-inset-bottom, 0px));
         background: linear-gradient(to top, #f5faff 0, #f5faff calc(165px + var(--mobile-nav-chrome-gap, 0px)), rgba(245, 250, 255, 0) 100%);
     }

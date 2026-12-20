@@ -99,7 +99,8 @@ test('home precaches its versioned navigation assets and does not override page 
     const version = '20261220-4';
 
     for (const asset of ['css/style-buszy.css', 'css/ios-safari.css', 'js/mob-navtabs.js', 'buszy-subp.js']) {
-        const assetVersion = asset === 'css/style-buszy.css' || asset === 'js/mob-navtabs.js' ? '20261220-6' : version;
+        const assetVersion = asset === 'css/style-buszy.css' ? '20261220-7'
+            : asset === 'js/mob-navtabs.js' ? '20261220-6' : version;
         assert.ok(home.includes(`${asset}?v=${assetVersion}`), asset);
         assert.ok(info.STATIC_ASSETS.includes(`/railbuszy/${asset}?v=${assetVersion}`), asset);
     }
@@ -120,7 +121,7 @@ test('service worker revalidates home HTML and navigation assets online', async 
         return { status: 200, clone: () => ({}) };
     };
     try {
-        for (const asset of ['index.html', 'css/style-buszy.css?v=20261220-6', 'js/mob-navtabs.js?v=20261220-6']) {
+        for (const asset of ['index.html', 'css/style-buszy.css?v=20261220-7', 'js/mob-navtabs.js?v=20261220-6']) {
             let response;
             handlers.fetch({
                 request: { method: 'GET', url: `https://example.test/railbuszy/${asset}` },

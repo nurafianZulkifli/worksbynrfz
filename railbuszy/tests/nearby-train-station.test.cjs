@@ -51,7 +51,7 @@ function transport({ search = '?transport=rail', savedMode } = {}) {
         dispatchEvent(event) { events.push(event); },
         addEventListener(name, handler) { (listeners[name] ||= []).push(handler); }
     };
-    const navigator = { geolocation: { getCurrentPosition(success, error) { positions.push({ success, error }); } } };
+    const navigator = { geolocation: { getCurrentPosition(success, error, options) { positions.push({ success, error, options }); } } };
     const document = {
         getElementById: get,
         querySelector: () => null,
@@ -130,14 +130,17 @@ test('transport mode remembers explicit Bus and Rail choices across home loads',
     const initial = transport({ search: '', savedMode: 'bus' });
     assert.equal(initial.get('pinned').hidden, false);
     assert.equal(initial.get('train-content').hidden, true);
+    assert.equal(initial.positions.length, 0);
     initial.tabs[0].fire('click');
     assert.equal(initial.localStorage.getItem('buszy-transport-mode'), 'rail');
     assert.equal(initial.get('train-content').hidden, false);
     assert.equal(initial.events[0].detail.mode, 'rail');
+    assert.equal(initial.positions.length, 1);
     const rail = transport({ search: '', savedMode: initial.localStorage.getItem('buszy-transport-mode') });
     assert.equal(rail.get('pinned').hidden, true);
     assert.equal(rail.get('train-content').hidden, false);
     assert.equal(rail.tabs[0].getAttribute('aria-selected'), 'true');
+    assert.equal(rail.positions.length, 1);
     rail.tabs[1].fire('click');
     assert.equal(rail.localStorage.getItem('buszy-transport-mode'), 'bus');
     assert.equal(rail.get('pinned').hidden, false);
@@ -155,17 +158,34 @@ test('explicit transport links override a saved choice and synchronize other hom
     fixture.localStorage.setItem('buszy-transport-mode', 'rail');
     fixture.emit('storage', { key: 'buszy-transport-mode' });
     assert.equal(fixture.get('train-content').hidden, false);
-    assert.equal(fixture.positions.length, 0);
+    assert.equal(fixture.positions.length, 1);
     fixture.localStorage.setItem('buszy-transport-mode', 'bus');
     fixture.emit('storage', { key: 'unrelated' });
     assert.equal(fixture.get('train-content').hidden, false);
     fixture.emit('pageshow', { persisted: true });
     assert.equal(fixture.get('pinned').hidden, false);
+    assert.equal(fixture.positions.length, 1);
+    fixture.localStorage.setItem('buszy-transport-mode', 'rail');
+    fixture.emit('pageshow', { persisted: true });
+    assert.equal(fixture.get('train-content').hidden, false);
+    assert.equal(fixture.positions.length, 2);
     fixture.localStorage.removeItem('buszy-transport-mode');
     fixture.emit('storage', { key: null });
     assert.equal(fixture.get('pinned').hidden, false);
     const invalid = transport({ search: '?transport=other', savedMode: 'rail' });
     assert.equal(invalid.get('train-content').hidden, false);
+    assert.equal(invalid.positions.length, 1);
+});
+
+test('nearby stations request fresh location automatically when rail is opened', async () => {
+    const fixture = transport({ search: '', savedMode: 'rail' });
+    assert.equal(fixture.positions.length, 1);
+    assert.equal(fixture.positions[0].options.enableHighAccuracy, true);
+    assert.equal(fixture.positions[0].options.maximumAge, 0);
+    fixture.positions[0].success({ coords: { latitude: 1.397535069362989, longitude: 103.7474051502354 } });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(fixture.get('nearest-train-name').textContent, 'Yew Tee');
+    assert.equal(fixture.get('nearest-train-code').textContent, 'NS 5');
 });
 
 test('train timings selects a linked station ahead of a saved station and supports manual selection', async () => {

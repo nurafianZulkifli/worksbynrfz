@@ -318,11 +318,13 @@ test('the mobile nav itself covers the area below the layout viewport', () => {
     const backdrop = css.match(/\.mobile-nav-backdrop\s*\{([^}]+)\}/)[1];
     const paint = css.match(/\.mobile-nav-backdrop::before\s*\{([^}]+)\}/)[1];
     assert.match(backdrop, /position: fixed/);
-    assert.match(backdrop, /inset: 0/);
+    assert.match(backdrop, /top: 0/);
+    assert.match(backdrop, /height: 100vh;\s*height: 100lvh/);
+    assert.match(backdrop, /overflow: visible/);
     assert.match(backdrop, /pointer-events: none/);
     assert.match(backdrop, /z-index: 1019/);
     assert.match(paint, /position: absolute/);
-    assert.match(paint, /top: var\(--mobile-nav-backdrop-top, calc\(100vh - 160px\)\)/);
+    assert.match(paint, /top: var\(--mobile-nav-backdrop-top, calc\(100vh - 160px\)\);\s*top: var\(--mobile-nav-backdrop-top, calc\(100dvh - 160px\)\)/);
     assert.match(paint, /height: calc\(260px \+ var\(--mobile-nav-chrome-gap, 0px\) \+ env\(safe-area-inset-bottom, 0px\)\)/);
     assert.match(paint, /#f5faff calc\(165px \+ var\(--mobile-nav-chrome-gap, 0px\)\)/);
     assert.match(css, /body\.dark-mode \.mobile-nav-backdrop::before\s*\{[^}]*#0f222c calc\(165px \+ var\(--mobile-nav-chrome-gap, 0px\)\)/);

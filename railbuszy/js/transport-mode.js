@@ -86,6 +86,7 @@
     }
 
     function findNearbyStation() {
+        if (!nearestTrainCode || !nearestTrainName || !nearestTrainStatus || !trainLocateButton) return;
         nearestTrainCode.hidden = true;
         nearestTrainName.textContent = 'Find a station near you';
         if (nearestTrainLink) {
@@ -138,7 +139,7 @@
                 ? 'Location permission is needed to find your nearest station.'
                 : 'Your location is unavailable right now. Try again shortly.';
             trainLocateButton.disabled = false;
-        }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 300000 });
+        }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
     }
 
     async function loadTrainStatus() {
@@ -190,16 +191,18 @@
     const hasRequestedMode = requestedMode === 'rail' || requestedMode === 'bus';
     const getSavedMode = () => localStorage.getItem(transportModeKey) === 'rail' ? 'rail' : 'bus';
     const initialMode = hasRequestedMode ? requestedMode : getSavedMode();
-    setTransportMode(initialMode, hasRequestedMode, requestedMode === 'rail');
+    setTransportMode(initialMode, hasRequestedMode, initialMode === 'rail');
 
     window.addEventListener?.('storage', event => {
         if (event.key === transportModeKey || event.key === null) {
-            setTransportMode(getSavedMode(), false, false, true);
+            const mode = getSavedMode();
+            setTransportMode(mode, false, mode === 'rail', true);
         }
     });
     window.addEventListener?.('pageshow', event => {
         if (event.persisted) {
-            setTransportMode(getSavedMode(), false, false, true);
+            const mode = getSavedMode();
+            setTransportMode(mode, false, mode === 'rail', true);
         }
     });
 })();
