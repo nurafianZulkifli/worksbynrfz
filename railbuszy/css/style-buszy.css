@@ -206,6 +206,87 @@ body.dark-mode .mobile-bottom-nav {
     display: none;
 }
 
+.transport-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 11px 18px;
+    border: 1px solid #dce5eb;
+    border-radius: 24px;
+    background: #f5faff;
+    color: #132f3b;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    font-size: 0.95rem;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 8px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.transport-toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.transport-toast [data-toast-icon] {
+    display: none;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    color: #527700;
+}
+
+.transport-toast[data-mode="rail"] [data-toast-icon="rail"],
+.transport-toast[data-mode="bus"] [data-toast-icon="bus"] {
+    display: flex;
+}
+
+.transport-toast [data-toast-icon] i,
+.transport-toast [data-toast-icon] svg {
+    width: 22px;
+    height: 22px;
+    font-size: 22px;
+}
+
+.transport-toast[data-mode="rail"] [data-toast-icon] {
+    color: #007f7a;
+}
+
+body.dark-mode .transport-toast {
+    background: #1f2f38;
+    color: #eef7fb;
+    border-color: #40545e;
+}
+
+body.dark-mode .transport-toast [data-toast-icon] {
+    color: #a8e63a;
+}
+
+body.dark-mode .transport-toast[data-mode="rail"] [data-toast-icon] {
+    color: #55d7cb;
+}
+
+@media (max-width: 994px) {
+    .transport-toast {
+        bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .transport-toast {
+        transition: none;
+    }
+}
+
 .distance-nearest {
     color: #638f03 !important;
     font-weight: bold;
@@ -2515,10 +2596,6 @@ img[src*="favicon"] {
 
 .navbar-container .navbar-nav .nav-item:nth-child(5) {
     --nav-stagger: 0.2s;
-}
-
-[data-unified-history][hidden] {
-    display: none !important;
 }
 
 .navbar-container.scrolled .nav-link {

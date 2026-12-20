@@ -3,43 +3,34 @@
     var modeKey = 'buszy-transport-mode';
     var isRailTimingsPage = window.location.pathname.endsWith('/train-timings.html');
     var mode = isRailTimingsPage || localStorage.getItem(modeKey) === 'rail' ? 'rail' : 'bus';
-    var historyHref = '../rail-buddy/history.html';
     var railTimingsHref = './train-timings.html';
     var busTimingsHref = './first-last.html';
     if (isRailTimingsPage) localStorage.setItem(modeKey, mode);
 
-    function addHistoryItem(list, mobile) {
-        if (!list || list.querySelector('[data-unified-history]')) return;
-        var firstItem = list.querySelector('li');
-        if (!firstItem) return;
+    var toast = document.createElement('div');
+    toast.className = 'transport-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    toast.setAttribute('aria-atomic', 'true');
+    toast.innerHTML = '<span data-toast-icon="rail" aria-hidden="true"><i class="fa-kit fa-lta-map"></i></span>'
+        + '<span data-toast-icon="bus" aria-hidden="true"><i class="fa-kit fa-lta-bus"></i></span>'
+        + '<span data-toast-text></span>';
+    var toastText = toast.querySelector('[data-toast-text]');
+    var toastTimer;
+    document.body.appendChild(toast);
+    if (window.FontAwesome && window.FontAwesome.dom && typeof window.FontAwesome.dom.i2svg === 'function') {
+        window.FontAwesome.dom.i2svg({ node: toast });
+    }
 
-        var item = document.createElement('li');
-        item.className = mobile ? '' : 'nav-item';
-        item.dataset.unifiedHistory = 'true';
-        var link = document.createElement('a');
-        link.href = historyHref;
-        link.className = mobile ? '' : 'nav-link';
-
-        var icon = document.createElement('i');
-        icon.className = 'fa-regular fa-clock-rotate-left';
-        if (mobile) {
-            var iconWrap = document.createElement('span');
-            iconWrap.className = 'icon';
-            iconWrap.appendChild(icon);
-            link.appendChild(iconWrap);
-            var label = document.createElement('span');
-            label.className = 'label';
-            label.textContent = 'History';
-            link.appendChild(label);
-        } else {
-            link.appendChild(icon);
-            var desktopLabel = document.createElement('span');
-            desktopLabel.textContent = 'History';
-            link.appendChild(desktopLabel);
-        }
-
-        item.appendChild(link);
-        firstItem.parentNode.insertBefore(item, firstItem.nextSibling);
+    function showTransportToast(selectedMode) {
+        var isRail = selectedMode === 'rail';
+        toast.dataset.mode = isRail ? 'rail' : 'bus';
+        toastText.textContent = isRail ? 'MRT/LRT mode' : 'Bus mode';
+        toast.classList.add('show');
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+            toast.classList.remove('show');
+        }, 3000);
     }
 
     function updateTimingsLinks(selectedMode) {
@@ -51,23 +42,25 @@
         });
     }
 
-    function updateHistoryVisibility(selectedMode) {
-        document.querySelectorAll('[data-unified-history]').forEach(function (item) {
-            item.hidden = selectedMode !== 'rail';
-        });
-    }
-
-    addHistoryItem(document.querySelector('.navbar-nav'), false);
-    addHistoryItem(document.querySelector('.mobile-bottom-nav ul'), true);
     updateTimingsLinks(mode);
-    updateHistoryVisibility(mode);
 
     window.addEventListener('buszy:transport-mode-change', function (event) {
         mode = event.detail && event.detail.mode === 'rail' ? 'rail' : 'bus';
         localStorage.setItem(modeKey, mode);
         updateTimingsLinks(mode);
-        updateHistoryVisibility(mode);
+        showTransportToast(mode);
     });
+
+    var page = window.location.pathname.split('/').pop();
+    if (page === 'index.html' || page === '' || page === 'menu.html') {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function () {
+                showTransportToast(mode);
+            });
+        } else {
+            showTransportToast(mode);
+        }
+    }
 })();
 
 // Collapse desktop navbar labels on scroll down, restore on scroll up

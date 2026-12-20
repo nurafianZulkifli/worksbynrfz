@@ -176,6 +176,7 @@
 
     const requestedMode = new URLSearchParams(window.location.search).get('transport');
     const savedMode = localStorage.getItem(transportModeKey);
-    const initialMode = requestedMode === 'rail' || savedMode === 'rail' ? 'rail' : 'bus';
-    setTransportMode(initialMode, requestedMode === 'rail', requestedMode === 'rail');
+    const hasRequestedMode = requestedMode === 'rail' || requestedMode === 'bus';
+    const initialMode = hasRequestedMode ? requestedMode : (savedMode === 'rail' ? 'rail' : 'bus');
+    setTransportMode(initialMode, hasRequestedMode, requestedMode === 'rail');
 })();

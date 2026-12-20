@@ -40,6 +40,15 @@
 </head>
 
 <body>
+    <script>
+        if (new URLSearchParams(window.location.search).get('from') === 'railbuszy-menu') {
+            document.addEventListener('DOMContentLoaded', function () {
+                document.querySelectorAll('.breadcrumb-back').forEach(function (link) {
+                    link.href = '../railbuszy/menu.html';
+                });
+            });
+        }
+    </script>
     <!-- Fixed Breadcrumb at very top (mobile/tablet only) -->
     <div class="breadcrumb-fixed-placeholder">
         <nav aria-label="breadcrumb" style="margin-bottom:0;">
