@@ -8,8 +8,7 @@
   "display_override": ["standalone"],
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#f5faff",
   "categories": ["transportation", "utilities"],
   "icons": [
     {

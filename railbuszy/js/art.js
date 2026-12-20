@@ -717,6 +717,9 @@ async function fetchBusArrivals() {
         }
 
         const data = await response.json();
+        if (window.SharedArrivals && typeof window.SharedArrivals.synchronizeArrivalTime === 'function') {
+            window.SharedArrivals.synchronizeArrivalTime(data);
+        }
 
         if (!data.Services || data.Services.length === 0) {
             const timingsUrl = `./first-last.html${searchInput ? '?BusStopCode=' + encodeURIComponent(searchInput) : ''}`;
@@ -1557,6 +1560,9 @@ function getLoadIcon(load, type) {
 
 // Function to format ISO string to hh:mm or show "Arrive" or greyed-out time
 function formatArrivalTimeOrArr(isoString, now, isIncomingBus = false) {
+    if (window.SharedArrivals && typeof window.SharedArrivals.formatArrivalTimeOrArr === 'function') {
+        return window.SharedArrivals.formatArrivalTimeOrArr(isoString, now, isIncomingBus);
+    }
     const arrivalTime = new Date(isoString);
 
     const timeDifference = arrivalTime - now;

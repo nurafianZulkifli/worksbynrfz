@@ -51,25 +51,3 @@ document.addEventListener('DOMContentLoaded', () => {
     if (greetingElement) greetingElement.textContent = getGreeting();
 });
 
-
-// ****************************
-// :: Bus Stop Click Navigation
-// ****************************
-document.addEventListener('DOMContentLoaded', () => {
-    const busStopElements = document.querySelectorAll('.bus-stop'); // Select all bus stop elements
-
-    busStopElements.forEach((element) => {
-        element.addEventListener('click', () => {
-            const busStopCode = element.getAttribute('data-bus-stop-code'); // Get the bus stop code
-            const busStopName = element.getAttribute('data-bus-stop-name'); // Optional: Get the bus stop name
-
-            // Redirect to art.html with the bus stop code as a query parameter
-            const url = new URL('./art.html', window.location.href);
-            url.searchParams.set('BusStopCode', busStopCode);
-            if (busStopName) {
-                url.searchParams.set('BusStopName', busStopName); // Optional
-            }
-            window.location.href = url.toString();
-        });
-    });
-});

@@ -8,6 +8,7 @@ const cheerio = require('cheerio');
 const repo = path.resolve(__dirname, '../..');
 const source = fs.readFileSync(path.join(__dirname, '../js/nbs.js'), 'utf8');
 const sharedSource = fs.readFileSync(path.join(__dirname, '../js/shared-arrivals.js'), 'utf8');
+const mainSource = fs.readFileSync(path.join(__dirname, '../js/buszy-main.js'), 'utf8');
 const server = fs.readFileSync(path.join(repo, 'server.js'), 'utf8');
 const preloader = fs.readFileSync(path.join(__dirname, '../js/bus-stops-preloader.js'), 'utf8');
 const position = { latitude: 1.265311398584666, longitude: 103.8205573166953 };
@@ -43,12 +44,16 @@ function element() {
             contains: name => classes.has(name), toggle: (name, force) => force ? classes.add(name) : classes.delete(name)
         },
         addEventListener: (type, handler) => { (listeners[type] ||= []).push(handler); },
+        click() { this.fire('click', { preventDefault() {}, stopPropagation() {} }); },
         fire(type, event = {}) { (listeners[type] || []).forEach(handler => handler(event)); },
         querySelector(selector) {
             if (!selectors.has(selector)) selectors.set(selector, element());
             return selectors.get(selector);
         },
         querySelectorAll: () => [],
+        getAttribute(name) {
+            return this.dataset[name.replace(/^data-/, '').replace(/-([a-z])/g, (match, letter) => letter.toUpperCase())] ?? null;
+        },
         getBoundingClientRect() {}, appendChild(child) { this.children.push(child); },
         set innerHTML(value) { this.html = value; if (!value) this.children = []; },
         get innerHTML() { return this.html; }
@@ -70,7 +75,7 @@ function browser({ cached, allStops, api, preloader } = {}) {
         readyState: 'complete', visibilityState: 'visible', listeners: {},
         getElementById(id) { return ({ 'nearby-content': nearby, 'bus-stops': container, 'nearby-location-status': status })[id] || null; },
         querySelector(selector) { return selector === '.category-tab[data-category="nearby"]' ? button : null; },
-        querySelectorAll() { return []; },
+        querySelectorAll(selector) { return selector === '.bus-stop' ? container.children : []; },
         createElement: () => element(),
         addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler); },
         fire(type, event = {}) { (this.listeners[type] || []).forEach(handler => handler(event)); }
@@ -93,7 +98,7 @@ function browser({ cached, allStops, api, preloader } = {}) {
     };
     if (preloader) window.BusStopsPreloader = preloader;
     const context = {
-        window, document, navigator, localStorage, sessionStorage, URL, console: { log() {}, warn() {}, error() {} },
+        window, document, navigator, localStorage, sessionStorage, URL, URLSearchParams, console: { log() {}, warn() {}, error() {} },
         setTimeout() {}, clearTimeout() {}, setInterval() {}, clearInterval() {},
         fetch: async url => {
             urls.push(new URL(url));
@@ -171,6 +176,31 @@ test('old and expired caches do not suppress fresh location; a current cache is 
     assert.equal(fixture.container.children.length, 8);
 });
 
+test('clicking a cached nearby accordion only toggles it; the arrival link remains explicit', () => {
+    const fixture = browser({ cached: { stops, ...position, timestamp: Date.now() } });
+    const card = fixture.container.children[0];
+    const button = card.querySelector('.bus-stop-collapsible-btn');
+    const collapse = card.querySelector('.bus-stop-options-collapse');
+    const summary = collapse.querySelector('.bus-stop-arrivals-summary');
+    summary.closest = () => null;
+    const initialUrl = fixture.window.location.href;
+
+    vm.runInNewContext(mainSource, fixture.context);
+    fixture.document.fire('DOMContentLoaded');
+    card.click();
+    assert.equal(collapse.classList.contains('show'), true);
+    assert.equal(button.classList.contains('active'), true);
+    assert.equal(fixture.window.location.href, initialUrl);
+
+    button.click();
+    assert.equal(collapse.classList.contains('show'), false);
+    assert.equal(button.classList.contains('active'), false);
+    assert.equal(fixture.window.location.href, initialUrl);
+
+    const $ = cheerio.load(card.innerHTML);
+    assert.equal($('.open-art-btn').attr('href'), './art.html?BusStopCode=14129');
+});
+
 test('tracking refreshes after moving and ignores small changes or stale callbacks', async () => {
     const fixture = browser({ cached: { stops, ...position, timestamp: Date.now() },
         api: () => ({ ok: true, json: async () => stops }) });
@@ -236,8 +266,102 @@ test('service summaries retain the next available bus and its own load and type'
     assert.match($('.arrival-timing-next .load-indicator i').first().attr('class'), /fa-lta-dd/);
     assert.equal($('.arrival-svc-toggle').first().attr('data-svc'), '302');
     assert.equal($('.busNo-card').filter((i, el) => $(el).find('.arrival-svc-no').text() === '2').find('.arrival-timing-next').length, 0);
-    assert.equal(await fixture.context.getArrivalSummaryForStop('45389'), arrivals);
+    assert.deepEqual(await fixture.context.getArrivalSummaryForStop('45389'), arrivals);
+    assert.equal(fixture.urls.filter(url => url.pathname === '/bus-arrivals').length, 2);
+});
+
+test('arrival requests coalesce only while in flight and refresh on the next tick', async () => {
+    const pending = [];
+    const fixture = browser({ api: url => url.pathname === '/bus-arrivals'
+        ? new Promise(resolve => pending.push(resolve)) : { ok: true, json: async () => [] } });
+    const first = fixture.context.getArrivalSummaryForStop('45389');
+    const second = fixture.context.getArrivalSummaryForStop('45389');
     assert.equal(fixture.urls.filter(url => url.pathname === '/bus-arrivals').length, 1);
+    pending[0]({ ok: true, json: async () => ({ Services: [{ ServiceNo: '302', NextBus: { EstimatedArrival: '2026-12-20T13:00:00+08:00' } }] }) });
+    const initial = await Promise.all([first, second]);
+    assert.equal(initial[0][0].eta, initial[1][0].eta);
+    const refreshed = fixture.context.getArrivalSummaryForStop('45389');
+    assert.equal(fixture.urls.filter(url => url.pathname === '/bus-arrivals').length, 2);
+    pending[1]({ ok: true, json: async () => ({ Services: [{ ServiceNo: '302', NextBus: { EstimatedArrival: '2026-12-20T13:01:00+08:00' } }] }) });
+    assert.equal((await refreshed)[0].eta, '2026-12-20T13:01:00+08:00');
+});
+
+test('home and art use the same synchronized minute boundary', () => {
+    const fixture = browser();
+    const shared = fixture.window.SharedArrivals;
+    const artSource = fs.readFileSync(path.join(__dirname, '../js/art.js'), 'utf8');
+    const formatter = artSource.slice(artSource.indexOf('function formatArrivalTimeOrArr('), artSource.indexOf('// ****************************', artSource.indexOf('function formatArrivalTimeOrArr(')));
+    const art = { window: fixture.window, localStorage: fixture.context.localStorage };
+    vm.runInNewContext(formatter, art);
+    fixture.context.localStorage.setItem('timeFormat', 'mins');
+    const now = new Date('2026-12-20T13:00:00+08:00');
+    for (const seconds of [0, 59, 60, 61, 119, 120, 301]) {
+        const eta = new Date(now.getTime() + seconds * 1000).toISOString();
+        assert.equal(shared.formatArrivalTimeOrArr(eta, now), art.formatArrivalTimeOrArr(eta, now));
+    }
+    assert.match(shared.formatArrivalTimeOrArr(new Date(now.getTime() + 59000).toISOString(), now), /arrival-now/);
+    assert.match(shared.formatArrivalTimeOrArr(new Date(now.getTime() + 60000).toISOString(), now), /^1<span class="mins"> min/);
+    const serverTime = new Date().toISOString();
+    shared.synchronizeArrivalTime({ serverTime });
+    const offset = fixture.window.__timeOffset;
+    assert.ok(Math.abs(offset) < 1000);
+    shared.synchronizeArrivalTime({ serverTime: new Date(Date.now() - 10000).toISOString() });
+    assert.equal(fixture.window.__timeOffset, offset);
+});
+
+test('service summary cards show the destination and operator and preserve their options while refreshing', async () => {
+    const service = { n: '302', op: 'SMRT', te: 'Choa Chu Kang Int', direction_routes: { 1: { te: 'Choa Chu Kang Int', st: ['45389', '44009'] } } };
+    const data = { Services: [{
+        ServiceNo: '302', NextBus: { DestinationCode: '44009', EstimatedArrival: '2026-12-20T13:00:00+08:00', Load: 'SEA', Type: 'SD' },
+        NextBus2: { DestinationCode: '44009', EstimatedArrival: '2026-12-20T13:10:00+08:00', Load: 'SDA', Type: 'BD' }
+    }] };
+    const fixture = browser({ api: url => ({
+        ok: true,
+        json: async () => url.pathname.endsWith('bus-service-data.json') ? [service]
+            : url.pathname.endsWith('destination-codes.json') ? {} : data
+    }) });
+    const arrivals = await fixture.context.getArrivalSummaryForStop('45389');
+    assert.equal(arrivals[0].destination, 'Choa Chu Kang Int');
+    assert.equal(arrivals[0].operator, 'SMRT');
+    assert.equal(arrivals[0].next.type, 'BD');
+    const html = fixture.context.renderArrivalSummary(arrivals);
+    const $ = cheerio.load(html);
+    assert.equal($('.arrival-destination').text(), 'Choa Chu Kang Int');
+    assert.equal($('.arrival-operator-logo').attr('src'), './assets/smrt.png');
+    assert.equal($('.arrival-svc-options-btn').attr('aria-expanded'), 'false');
+    assert.equal($('.arrival-service-options').attr('hidden'), 'hidden');
+    assert.equal($('.arrival-service-options a').attr('href'), './bus-service.html?service=302');
+    assert.equal($('.arrival-svc-toggle').attr('title'), 'Hide service 302');
+    assert.equal($('.arrival-timing-next').attr('aria-label'), 'Next bus');
+    assert.equal(fixture.urls.filter(url => url.pathname.endsWith('.json')).length, 2);
+    await fixture.context.getArrivalSummaryForStop('45389');
+    assert.equal(fixture.urls.filter(url => url.pathname.endsWith('.json')).length, 2);
+
+    const buttons = [];
+    const summary = {
+        querySelectorAll(selector) { return selector.includes('[aria-expanded') ? buttons.filter(button => button.getAttribute('aria-expanded') === 'true') : buttons; },
+        closest() { return null; },
+        set innerHTML(value) {
+            if (!value) return;
+            const button = element();
+            button.dataset.serviceOptions = '302';
+            const panel = { hidden: true };
+            button.closest = () => ({ querySelector: () => panel });
+            const attributes = { 'aria-expanded': 'false' };
+            button.getAttribute = name => attributes[name];
+            button.setAttribute = (name, value) => { attributes[name] = value; };
+            button.panel = panel;
+            buttons.splice(0, buttons.length, button);
+        }
+    };
+    const setHTML = fixture.window.SharedArrivals.setServiceSummaryHTML;
+    setHTML(summary, html);
+    buttons[0].fire('click', { stopPropagation() {} });
+    assert.equal(buttons[0].panel.hidden, false);
+    assert.equal(buttons[0].getAttribute('aria-expanded'), 'true');
+    setHTML(summary, html);
+    assert.equal(buttons[0].getAttribute('aria-expanded'), 'true');
+    assert.equal(buttons[0].panel.hidden, false);
 });
 
 test('empty results expand search, and failed expanded requests are surfaced', async () => {

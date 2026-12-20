@@ -8,16 +8,15 @@ const appDir = path.resolve(__dirname, '..');
 const repoDir = path.resolve(appDir, '..');
 const workerSource = fs.readFileSync(path.join(appDir, 'service-worker.js'), 'utf8');
 
-function loadWorker(scopePath) {
+function loadWorker(scopePath, cacheApi = { open: async () => ({ put: async () => {} }) }) {
     const handlers = {};
     const origin = 'https://example.test';
     const context = {
         URL,
         console,
         Response,
-        caches: {
-            open: async () => ({ put: async () => {} })
-        },
+        fetch: (...args) => global.fetch(...args),
+        caches: cacheApi,
         self: {
             registration: { scope: origin + scopePath },
             location: { origin },
@@ -90,5 +89,70 @@ test('PWA initialization registers the current Railbuszy directory', () => {
         const appPath = new URL('./', window.location.href).pathname;
         assert.equal(options.scope, appPath);
         assert.equal(options.swPath, appPath + 'service-worker.js');
+    }
+});
+
+test('home precaches its versioned navigation assets and does not override page theme colors', () => {
+    const { info } = loadWorker('/railbuszy/');
+    const home = fs.readFileSync(path.join(appDir, 'index.html'), 'utf8');
+    const manifest = JSON.parse(fs.readFileSync(path.join(appDir, 'manifest.json'), 'utf8'));
+    const version = '20261220-3';
+
+    for (const asset of ['css/style-buszy.css', 'css/ios-safari.css', 'js/mob-navtabs.js', 'buszy-subp.js']) {
+        assert.ok(home.includes(`${asset}?v=${version}`), asset);
+        assert.ok(info.STATIC_ASSETS.includes(`/railbuszy/${asset}?v=${version}`), asset);
+    }
+    assert.ok(home.includes(`manifest.json?v=${version}`));
+    assert.equal(manifest.background_color, '#f5faff');
+    assert.equal(manifest.theme_color, undefined);
+    assert.match(home, /meta\.setAttribute\('content', isDark \? '#0f222c' : '#f5faff'\)/);
+});
+
+test('service worker revalidates home HTML and navigation assets online', async () => {
+    const { handlers } = loadWorker('/railbuszy/');
+    const originalFetch = global.fetch;
+    const requests = [];
+    global.fetch = async (request, options) => {
+        requests.push({ request, options });
+        return { status: 200, clone: () => ({}) };
+    };
+    try {
+        for (const asset of ['index.html', 'css/style-buszy.css?v=20261220-3', 'js/mob-navtabs.js?v=20261220-3']) {
+            let response;
+            handlers.fetch({
+                request: { method: 'GET', url: `https://example.test/railbuszy/${asset}` },
+                respondWith(promise) { response = promise; }
+            });
+            await response;
+        }
+        assert.equal(requests.length, 3);
+        assert.ok(requests.every(({ options }) => options.cache === 'no-cache'));
+    } finally {
+        global.fetch = originalFetch;
+    }
+});
+
+test('offline navigation falls back only to the current app cache', async () => {
+    const opened = [];
+    const cached = { marker: 'current cache' };
+    const { handlers, info } = loadWorker('/railbuszy/', {
+        open: async name => {
+            opened.push(name);
+            return { match: async request => request.url.endsWith('index.html') ? cached : undefined };
+        },
+        match: async () => { throw new Error('must not search stale caches'); }
+    });
+    const originalFetch = global.fetch;
+    global.fetch = async () => { throw new Error('offline'); };
+    try {
+        let response;
+        handlers.fetch({
+            request: { method: 'GET', url: 'https://example.test/railbuszy/index.html' },
+            respondWith(promise) { response = promise; }
+        });
+        assert.equal(await response, cached);
+        assert.deepEqual(opened, [info.CACHE_NAME]);
+    } finally {
+        global.fetch = originalFetch;
     }
 });

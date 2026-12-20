@@ -98,20 +98,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderArrivalSummary(arrivals, hiddenServices = []) {
         if (!arrivals?.length) {
             return `
-                <div class="busNo-card d-flex justify-content-between">
-                    <span class="arrival-svc-no">--</span>
-                    <span class="bus-time"></span>
-                    <span style="display: flex; align-items: center; gap: 0.3rem;">${getLoadIcon('sea', 'SD')}</span>
+                <div class="busNo-card arrival-placeholder">
+                    <span class="arrival-svc-no">--</span><span class="bus-time"></span>
                 </div>
-                <div class="busNo-card d-flex justify-content-between">
-                    <span class="arrival-svc-no">--</span>
-                    <span class="bus-time"></span>
-                    <span style="display: flex; align-items: center; gap: 0.3rem;">${getLoadIcon('sea', 'SD')}</span>
+                <div class="busNo-card arrival-placeholder">
+                    <span class="arrival-svc-no">--</span><span class="bus-time"></span>
                 </div>
             `;
         }
         const visible = arrivals.filter(a => !hiddenServices.includes(a.serviceNo));
-        const hiddenCount = hiddenServices.filter(s => arrivals.some(a => a.serviceNo === s)).length;
         const rows = visible.length
             ? visible.map(a => window.SharedArrivals.renderServiceSummaryRow(a, formatArrivalTimeStyled, getLoadIcon, true)).join('')
             : `<div class="busNo-card"><span class="arrival-all-hidden">All hidden</span></div>`;
@@ -121,7 +116,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function applyArrivalFilter(summaryEl, allArrivals, busStopCode, actionCollapse) {
         const hiddenKey = `pinnedHiddenServices_${busStopCode}`;
         const hidden = JSON.parse(localStorage.getItem(hiddenKey) || '[]');
-        summaryEl.innerHTML = renderArrivalSummary(allArrivals, hidden);
+        window.SharedArrivals.setServiceSummaryHTML(summaryEl, renderArrivalSummary(allArrivals, hidden));
 
         // Update footer reset slot
         const resetSlot = actionCollapse.querySelector('.arrival-filter-reset-slot');
@@ -180,7 +175,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 data = await response.json();
             }
 
-            const arrivals = window.SharedArrivals.getServiceSummaryArrivals(data);
+            const metadata = await window.SharedArrivals.loadSummaryMetadata();
+            const arrivals = window.SharedArrivals.getServiceSummaryArrivals(data, metadata, busStopCode);
 
             arrivals.sort((a, b) => new Date(a.eta) - new Date(b.eta));
             const sortByArrival = localStorage.getItem('sortByArrival') !== 'disabled';
@@ -642,7 +638,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             actionsToggleBtn.classList.add('active');
 
                             const summaryEl = actionCollapse.querySelector('.bus-stop-arrivals-summary');
-                            summaryEl.innerHTML = '<div class="busNo-card d-flex justify-content-between"><span class="bus-time">--</span><span style="display: flex; align-items: center; gap: 0.3rem;">' + getLoadIcon('sea', 'SD') + '</span></div>';
+                            window.SharedArrivals.setServiceSummaryHTML(summaryEl, renderArrivalSummary([]));
                             getArrivalSummaryForStop(bookmark.BusStopCode).then((arrivals) => {
                                 applyArrivalFilter(summaryEl, arrivals, bookmark.BusStopCode, actionCollapse);
                                 if (actionCollapse.classList.contains('show')) {

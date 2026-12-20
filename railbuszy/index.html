@@ -18,7 +18,7 @@
     <meta name="theme-color" content="#f5faff" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0f222c" media="(prefers-color-scheme: dark)">
 
-    <link rel="manifest" href="./manifest.json?v=20260912-1">
+    <link rel="manifest" href="./manifest.json?v=20261220-3">
     <link rel="icon" href="./assets/logo.png" type="image/png">
 
     <link rel="apple-touch-icon" href="./assets/icon-512.png">
@@ -36,9 +36,9 @@
     <link rel="stylesheet" href="../css/pwa-styles.css">
     <link rel="stylesheet" href="../css/dark-mode.css">
     <!-- Page Specific Stylesheet -->
-    <link rel="stylesheet" href="./css/style-buszy.css">
+    <link rel="stylesheet" href="./css/style-buszy.css?v=20261220-3">
     <link rel="stylesheet" href="./css/main-page.css">
-    <link rel="stylesheet" href="./css/ios-safari.css?v=20261220-2">
+    <link rel="stylesheet" href="./css/ios-safari.css?v=20261220-3">
 
     <!-- Bus Service Tab Styling -->
     <style>
@@ -64,6 +64,12 @@
             document.body.style.colorScheme = mode;
             var colorMeta = document.querySelector('meta[name="color-scheme"]');
             if (colorMeta) colorMeta.setAttribute('content', mode);
+            document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
+                meta.removeAttribute('media');
+                meta.setAttribute('content', isDark ? '#0f222c' : '#f5faff');
+            });
+            var statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+            if (statusMeta) statusMeta.setAttribute('content', isDark ? 'black-translucent' : 'default');
             if (isDark) document.body.classList.add('dark-mode');
         })();
     </script>
@@ -512,13 +518,13 @@
 
     <script src="../js/cookies-theme-sync.js"></script>
 
-    <script src="./js/mob-navtabs.js"></script>
+    <script src="./js/mob-navtabs.js?v=20261220-3"></script>
 
     <script src="./js/mob-navtabs-tooltip.js"></script>
 
     <script src="./js/haptic.js"></script>
 
-    <script src="./buszy-subp.js"></script>
+    <script src="./buszy-subp.js?v=20261220-3"></script>
 
     <script src="../js/jquery.min.js"></script>
 

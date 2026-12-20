@@ -10,7 +10,7 @@ const BASE_PATH = new URL('../', self.registration.scope).pathname;
 
 // Default cache version (fallback if version.json is unavailable)
 let CACHE_VERSION = 'v6.0.6';
-let CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-2`;
+let CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-3`;
 
 // Fetch version from version.json
 async function loadCacheVersion() {
@@ -21,7 +21,7 @@ async function loadCacheVersion() {
       const data = await response.json();
       const version = data.buszy || '4.5.2';
       CACHE_VERSION = `v${version}`;
-      CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-2`;
+      CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-3`;
       console.log('[Buszy SW] Cache version loaded:', CACHE_VERSION);
     }
   } catch (error) {
@@ -52,9 +52,11 @@ const STATIC_ASSETS = [
   
   // Buszy styles
   APP_PATH + 'css/style-buszy.css',
+  APP_PATH + 'css/style-buszy.css?v=20261220-3',
   APP_PATH + 'css/main-page.css',
   APP_PATH + 'css/where-am-i.css',
   APP_PATH + 'css/ios-safari.css?v=20261220-2',
+  APP_PATH + 'css/ios-safari.css?v=20261220-3',
   
   // Buszy scripts
   APP_PATH + 'js/buszy-main.js',
@@ -66,6 +68,7 @@ const STATIC_ASSETS = [
   APP_PATH + 'js/shared-arrivals.js',
   APP_PATH + 'js/fl-bus.js',
   APP_PATH + 'js/mob-navtabs.js',
+  APP_PATH + 'js/mob-navtabs.js?v=20261220-3',
   APP_PATH + 'js/mob-navtabs-tooltip.js',
   APP_PATH + 'js/mob-nav-scroll.js',
   APP_PATH + 'js/haptic.js',
@@ -82,6 +85,7 @@ const STATIC_ASSETS = [
   APP_PATH + 'js/ann-indicator.js',
   APP_PATH + 'js/alerts-indicator.js',
   APP_PATH + 'buszy-subp.js',
+  APP_PATH + 'buszy-subp.js?v=20261220-3',
 
   // RailBuddy content shared by the ported pages
   ...['style-tdt.css', 'history.css', 'stats.css', 'our-networks.css', 'sys-map.css', 'ann.css', 'fl-train.css',
@@ -182,13 +186,13 @@ self.addEventListener('fetch', event => {
   // Network first for HTML/JS/CSS so updates aren't masked by stale cache
   if (/\.(js|css|html)$/.test(url.pathname) || url.pathname.endsWith('/')) {
     event.respondWith(
-      fetch(request).then(response => {
+      fetch(request, { cache: 'no-cache' }).then(response => {
         if (response && response.status === 200) {
           const respCopy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(request, respCopy));
         }
         return response;
-      }).catch(() => caches.match(request).then(cached => cached || new Response('Offline - content not available', {
+      }).catch(() => caches.open(CACHE_NAME).then(cache => cache.match(request)).then(cached => cached || new Response('Offline - content not available', {
         status: 503,
         statusText: 'Service Unavailable',
         headers: new Headers({ 'Content-Type': 'text/plain' })

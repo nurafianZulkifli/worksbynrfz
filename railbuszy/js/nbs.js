@@ -212,15 +212,11 @@ function getHiddenServicesForStop(busStopCode) {
 function renderArrivalSummary(arrivals, hiddenServices = []) {
     if (!arrivals?.length) {
         return `
-            <div class="busNo-card d-flex justify-content-between">
-                <span class="arrival-svc-no">--</span>
-                <span class="bus-time"></span>
-                <span style="display: flex; align-items: center; gap: 0.3rem;">${getLoadIcon('sea', 'SD')}</span>
+            <div class="busNo-card arrival-placeholder">
+                <span class="arrival-svc-no">--</span><span class="bus-time"></span>
             </div>
-            <div class="busNo-card d-flex justify-content-between">
-                <span class="arrival-svc-no">--</span>
-                <span class="bus-time"></span>
-                <span style="display: flex; align-items: center; gap: 0.3rem;">${getLoadIcon('sea', 'SD')}</span>
+            <div class="busNo-card arrival-placeholder">
+                <span class="arrival-svc-no">--</span><span class="bus-time"></span>
             </div>
         `;
     }
@@ -233,7 +229,7 @@ function applyNearbyArrivalFilter(summaryEl, arrivals, busStopCode, resetSlot) {
     const hiddenKey = `nearbyHiddenServices_${busStopCode}`;
     const hiddenServices = getHiddenServicesForStop(busStopCode);
     const hiddenCount = hiddenServices.filter(service => arrivals.some(arrival => String(arrival.serviceNo) === service)).length;
-    summaryEl.innerHTML = renderArrivalSummary(arrivals, hiddenServices);
+    window.SharedArrivals.setServiceSummaryHTML(summaryEl, renderArrivalSummary(arrivals, hiddenServices));
     resetSlot.innerHTML = hiddenCount
         ? `<button class="arrival-filter-reset" type="button" title="Show hidden services">${hiddenCount} hidden <span aria-hidden="true">&middot;</span> Show all</button>`
         : '';
@@ -272,7 +268,8 @@ async function getArrivalSummaryForStop(busStopCode) {
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             data = await response.json();
         }
-        const arrivals = window.SharedArrivals.getServiceSummaryArrivals(data);
+        const metadata = await window.SharedArrivals.loadSummaryMetadata();
+        const arrivals = window.SharedArrivals.getServiceSummaryArrivals(data, metadata, busStopCode);
 
         const sortByArrival = localStorage.getItem('sortByArrival') !== 'disabled';
         if (sortByArrival) {
@@ -691,7 +688,7 @@ function displayBusStops(busStops, isCached = true) {
                 collapseButton.classList.add('active');
                 busStopElement.classList.add('arrivals-pending');
 
-                summaryEl.innerHTML = '<div class="busNo-card d-flex justify-content-between"><span class="bus-time">--</span><span style="display: flex; align-items: center; gap: 0.3rem;">' + getLoadIcon('sea', 'SD') + '</span></div>';
+                window.SharedArrivals.setServiceSummaryHTML(summaryEl, renderArrivalSummary([]));
                 getArrivalSummaryForStop(busStop.BusStopCode).then((summary) => {
                     applyNearbyArrivalFilter(summaryEl, summary, busStop.BusStopCode, resetSlot);
                     busStopElement.classList.remove('arrivals-pending');

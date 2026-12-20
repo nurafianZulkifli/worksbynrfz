@@ -122,15 +122,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderArrivalSummary(arrivals) {
         if (!arrivals?.length) {
             return `
-                <div class="busNo-card d-flex justify-content-between">
-                    <span class="arrival-svc-no">--</span>
-                    <span class="bus-time"></span>
-                    <span style="display: flex; align-items: center; gap: 0.3rem;">${getLoadIcon('sea', 'SD')}</span>
+                <div class="busNo-card arrival-placeholder">
+                    <span class="arrival-svc-no">--</span><span class="bus-time"></span>
                 </div>
-                <div class="busNo-card d-flex justify-content-between">
-                    <span class="arrival-svc-no">--</span>
-                    <span class="bus-time"></span>
-                    <span style="display: flex; align-items: center; gap: 0.3rem;">${getLoadIcon('sea', 'SD')}</span>
+                <div class="busNo-card arrival-placeholder">
+                    <span class="arrival-svc-no">--</span><span class="bus-time"></span>
                 </div>
             `;
         }
@@ -150,7 +146,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 data = await response.json();
             }
 
-            const arrivals = window.SharedArrivals.getServiceSummaryArrivals(data);
+            const metadata = await window.SharedArrivals.loadSummaryMetadata();
+            const arrivals = window.SharedArrivals.getServiceSummaryArrivals(data, metadata, busStopCode);
 
             const sortByArrival = localStorage.getItem('sortByArrival') !== 'disabled';
             if (sortByArrival) arrivals.sort((a, b) => new Date(a.eta) - new Date(b.eta));
@@ -172,7 +169,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (!code) return;
                 getArrivalSummaryForStop(code).then(arrivals => {
                     if (!collapse.classList.contains('show')) return;
-                    summaryEl.innerHTML = renderArrivalSummary(arrivals);
+                    window.SharedArrivals.setServiceSummaryHTML(summaryEl, renderArrivalSummary(arrivals));
                     collapse.style.maxHeight = collapse.scrollHeight + 'px';
                 });
             });
@@ -319,9 +316,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                     actionsToggleBtn.classList.add('active');
 
                     const summaryEl = actionCollapse.querySelector('.bus-stop-arrivals-summary');
-                    summaryEl.innerHTML = '<div class="busNo-card d-flex justify-content-between"><span class="bus-time">--</span><span style="display: flex; align-items: center; gap: 0.3rem;">' + getLoadIcon('sea', 'SD') + '</span></div>';
+                    window.SharedArrivals.setServiceSummaryHTML(summaryEl, renderArrivalSummary([]));
                     getArrivalSummaryForStop(busStop.BusStopCode).then((summary) => {
-                        summaryEl.innerHTML = renderArrivalSummary(summary);
+                        window.SharedArrivals.setServiceSummaryHTML(summaryEl, renderArrivalSummary(summary));
                         if (actionCollapse.classList.contains('show')) {
                             actionCollapse.style.maxHeight = actionCollapse.scrollHeight + 'px';
                         }

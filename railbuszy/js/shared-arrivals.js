@@ -2,6 +2,62 @@
     // Shared helper functions for bus arrival API processing (extracted from art.js)
     const arrivalRequests = new Map();
     let latestArrivalServerTime = null;
+    let summaryMetadataPromise = null;
+
+    function escapeSummaryText(value) {
+        return String(value ?? '').replace(/[&<>"']/g, character => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[character]);
+    }
+
+    function loadSummaryMetadata() {
+        if (summaryMetadataPromise) return summaryMetadataPromise;
+        summaryMetadataPromise = Promise.all([
+            fetch(new URL('./json/bus-service-data.json', window.location.href)).then(response => {
+                if (!response.ok) throw new Error(`Service data: HTTP ${response.status}`);
+                return response.json();
+            }),
+            fetch(new URL('./json/destination-codes.json', window.location.href)).then(response => {
+                if (!response.ok) throw new Error(`Destination data: HTTP ${response.status}`);
+                return response.json();
+            })
+        ]).then(([services, destinations]) => {
+            let stops = [];
+            try {
+                const cached = JSON.parse(localStorage.getItem('allBusStops') || 'null');
+                stops = Array.isArray(cached) ? cached : (Array.isArray(cached?.value) ? cached.value : []);
+            } catch (error) {
+                console.warn('[SharedArrivals] Could not read cached bus stop names:', error);
+            }
+            return {
+                services: new Map(Array.isArray(services) ? services.map(service => [String(service.n), service]) : []),
+                destinations: destinations || {},
+                stops: new Map(stops.map(stop => [String(stop.BusStopCode), stop.Description]))
+            };
+        }).catch(error => {
+            console.warn('[SharedArrivals] Could not load service summary details:', error);
+            summaryMetadataPromise = null;
+            return { services: new Map(), destinations: {}, stops: new Map() };
+        });
+        return summaryMetadataPromise;
+    }
+
+    function getSummaryDestination(service, destinationCode, busStopCode, metadata) {
+        if (!destinationCode) return '';
+        const code = String(destinationCode);
+        const routes = service?.direction_routes || {};
+        const directions = Object.values(routes);
+        const terminalRoute = directions.find(route => Array.isArray(route.st) && String(route.st[route.st.length - 1]) === code);
+        const stopRoute = directions.find(route => Array.isArray(route.st) && route.st.some(stop => String(stop) === String(busStopCode)));
+        const route = terminalRoute || (directions.filter(item => Array.isArray(item.st) && item.st.some(stop => String(stop) === code)).length === 1
+            ? directions.find(item => item.st.some(stop => String(stop) === code)) : null);
+        if (route?.te) return route.te;
+        if (service?.te && (!directions.length || directions.every(item => item.te === service.te))) return service.te;
+        if (stopRoute?.te && directions.length === 1) return stopRoute.te;
+        if (metadata.stops?.get(code)) return metadata.stops.get(code);
+        const destination = metadata.destinations[code];
+        return (typeof destination === 'string' ? destination : destination?.description) || code;
+    }
 
     function getBasePath() {
         if (window.PWAConfig && window.PWAConfig.basePath) return window.PWAConfig.basePath;
@@ -55,14 +111,20 @@
         return destinationCodeMap;
     }
 
-    function getServiceSummaryArrivals(data) {
+    function getServiceSummaryArrivals(data, metadata = { services: new Map(), destinations: {}, stops: new Map() }, busStopCode = '') {
         const arrivals = [];
         (data?.Services || []).forEach(service => {
             const timings = [service.NextBus, service.NextBus2, service.NextBus3]
                 .filter(bus => bus?.EstimatedArrival)
                 .map(bus => ({ eta: bus.EstimatedArrival, load: bus.Load, type: bus.Type }));
             if (timings.length) {
-                arrivals.push({ serviceNo: service.ServiceNo, ...timings[0], next: timings[1] || null });
+                const details = metadata.services.get(String(service.ServiceNo));
+                const destinationCode = service.NextBus?.DestinationCode || service.NextBus2?.DestinationCode || service.NextBus3?.DestinationCode;
+                arrivals.push({
+                    serviceNo: service.ServiceNo, ...timings[0], next: timings[1] || null,
+                    destination: getSummaryDestination(details, destinationCode, busStopCode, metadata),
+                    operator: service.Operator || details?.op || ''
+                });
             }
         });
         return arrivals;
@@ -75,13 +137,46 @@
                 <span class="arrival-fleet">${getLoadIcon(bus.load, bus.type)}</span>
             </span>`;
         }
-        const badge = hideable
-            ? `<span class="arrival-svc-no arrival-svc-toggle" data-svc="${arrival.serviceNo}" title="Tap to hide">${arrival.serviceNo}</span>`
-            : `<span class="arrival-svc-no">${arrival.serviceNo}</span>`;
-        return `<div class="busNo-card d-flex justify-content-between">
-            ${badge}
-            <span class="arrival-timings">${timing(arrival)}${arrival.next ? timing(arrival.next, true) : ''}</span>
+        const serviceNo = escapeSummaryText(arrival.serviceNo);
+        const operator = String(arrival.operator || '').toLowerCase();
+        const operatorImage = ['gas', 'sbst', 'smrt', 'tts'].includes(operator)
+            ? `<img class="arrival-operator-logo" src="./assets/${operator}.png" alt="${escapeSummaryText(arrival.operator)}">` : '';
+        return `<div class="busNo-card">
+            <div class="arrival-service-header">
+                <div class="arrival-service-info">
+                    <button class="arrival-svc-options-btn" type="button" data-service-options="${serviceNo}" aria-expanded="false" title="Service options for ${serviceNo}">
+                        <span class="arrival-svc-no">${serviceNo}</span>
+                        <i class="fa-regular fa-chevron-down" aria-hidden="true"></i>
+                    </button>
+                    ${arrival.destination ? `<div class="arrival-destination"><i class="fa-kit fa-lta-to-right" aria-hidden="true"></i><span>${escapeSummaryText(arrival.destination)}</span></div>` : ''}
+                </div>
+                ${operatorImage}
+            </div>
+            <div class="arrival-timings">${timing(arrival)}${arrival.next ? timing(arrival.next, true) : ''}</div>
+            <div class="arrival-service-options" data-service-options-panel="${serviceNo}" hidden>
+                <a href="./bus-service.html?service=${encodeURIComponent(arrival.serviceNo)}" class="btn btn-busloc btn-sm" title="View bus route details"><i class="fa-kit fa-lta-bus-stop" aria-hidden="true"></i></a>
+                ${hideable ? `<button class="arrival-svc-toggle btn btn-busloc btn-sm" type="button" data-svc="${serviceNo}" title="Hide service ${serviceNo}" aria-label="Hide service ${serviceNo}"><i class="fa-regular fa-eye-slash" aria-hidden="true"></i></button>` : ''}
+            </div>
         </div>`;
+    }
+
+    function setServiceSummaryHTML(summaryEl, html) {
+        const openServices = new Set(Array.from(summaryEl.querySelectorAll('.arrival-svc-options-btn[aria-expanded="true"]'), button => button.dataset.serviceOptions));
+        summaryEl.innerHTML = html;
+        summaryEl.querySelectorAll('.arrival-svc-options-btn').forEach(button => {
+            const panel = button.closest('.busNo-card').querySelector('.arrival-service-options');
+            function setOpen(open) {
+                button.setAttribute('aria-expanded', String(open));
+                panel.hidden = !open;
+            }
+            if (openServices.has(button.dataset.serviceOptions)) setOpen(true);
+            button.addEventListener('click', event => {
+                event.stopPropagation();
+                setOpen(button.getAttribute('aria-expanded') !== 'true');
+                const collapse = summaryEl.closest('.bus-stop-options-collapse');
+                if (collapse?.classList.contains('show')) collapse.style.maxHeight = collapse.scrollHeight + 'px';
+            });
+        });
     }
 
     function getLoadIcon(load, type) {
@@ -191,7 +286,9 @@
         synchronizeArrivalTime,
         getDestinationMapFromArrivals,
         getServiceSummaryArrivals,
+        loadSummaryMetadata,
         renderServiceSummaryRow,
+        setServiceSummaryHTML,
         getLoadIcon,
         formatArrivalTimeOrArr,
         getBusStops,
