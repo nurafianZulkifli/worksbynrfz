@@ -20,8 +20,10 @@ const stops = [
     { BusStopCode: '14119', Description: 'Opp VivoCity', Latitude: 1.26592360897281, Longitude: 103.8222827803663 },
     harbourFront,
     { BusStopCode: '14131', Description: 'Caribbean at Keppel Bay', Latitude: 1.26740130257465, Longitude: 103.81675441150337 },
-    { BusStopCode: '14139', Latitude: 1.268, Longitude: 103.817 },
-    { BusStopCode: '14151', Latitude: 1.2685, Longitude: 103.818 }
+    { BusStopCode: '14139', Latitude: 1.268, Longitude: 103.819 },
+    { BusStopCode: '14151', Latitude: 1.2685, Longitude: 103.82 },
+    { BusStopCode: '14161', Latitude: 1.2677, Longitude: 103.82 },
+    { BusStopCode: '14171', Latitude: 1.268, Longitude: 103.821 }
 ];
 
 function storage() {
@@ -129,7 +131,40 @@ test('nearby ranking includes HarbourFront Int from the station area and caps re
     assert.equal(ranked[0].BusStopCode, '14129');
     assert.equal(ranked[4].BusStopCode, '14009');
     assert.ok(ranked[4].distance > 0.2 && ranked[4].distance < 0.3);
+    assert.ok(ranked.every(stop => stop.distance <= 0.45));
     assert.equal(context.rankNearbyStops([harbourFront, harbourFront], position.latitude, position.longitude, 1).length, 1);
+});
+
+test('nearby stops include exactly 450 m and exclude farther stops even with a wider requested radius', () => {
+    const { context } = browser();
+    const stops = [
+        { BusStopCode: '449', distance: 0.449 },
+        { BusStopCode: '450', distance: 0.45 },
+        { BusStopCode: '451', distance: 0.451 },
+        { BusStopCode: '900', distance: 0.9 },
+        { BusStopCode: 'invalid', distance: undefined }
+    ];
+    const ranked = context.rankNearbyStops(stops, position.latitude, position.longitude, 10);
+    assert.deepEqual(Array.from(ranked, stop => stop.BusStopCode), ['449', '450']);
+    assert.equal(context.rankNearbyStops(stops, position.latitude, position.longitude, 0.4495).length, 1);
+    const coordinates = [
+        { BusStopCode: 'near', Latitude: 0, Longitude: 449.999 / 6371000 * 180 / Math.PI },
+        { BusStopCode: 'far', Latitude: 0, Longitude: 450.001 / 6371000 * 180 / Math.PI }
+    ];
+    assert.deepEqual(Array.from(context.rankNearbyStops(coordinates, 0, 0), stop => stop.BusStopCode), ['near']);
+});
+
+test('cached stops beyond 450 m are removed even if their stored distance is stale', () => {
+    const far = { ...harbourFront, BusStopCode: 'far', Latitude: 1.27, Longitude: 103.82, distance: 0.1 };
+    const fixture = browser({ cached: {
+        stops: [far, { BusStopCode: 'far-without-coordinates', distance: 0.451 }, { BusStopCode: 'near', distance: 0.45 }],
+        ...position, timestamp: Date.now()
+    } });
+    assert.equal(fixture.requests.length, 0);
+    assert.deepEqual(fixture.container.children.map(card => card.dataset.busStopCode), ['near']);
+    const empty = browser({ cached: { stops: [far], ...position, timestamp: Date.now() } });
+    assert.equal(empty.container.children.length, 0);
+    assert.match(empty.container.innerHTML, /No bus stops found within 450 m/);
 });
 
 test('nearby API requests eight stops and renders the interchange beyond the old four-stop cap', async () => {
@@ -137,9 +172,10 @@ test('nearby API requests eight stops and renders the interchange beyond the old
     requests[0].success(positionAt());
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(urls[0].searchParams.get('limit'), '8');
-    assert.equal(urls[0].searchParams.get('radius'), '1');
+    assert.equal(urls[0].searchParams.get('radius'), '0.45');
     assert.equal(container.children.length, 8);
     assert.ok(container.children[4].innerHTML.includes('HarbourFront Int'));
+    assert.ok(!container.children.some(card => card.dataset.busStopCode === '14131'));
 });
 
 test('legacy four-stop API results are completed from the cached bus stop dataset', async () => {
@@ -364,12 +400,17 @@ test('service summary cards show the destination and operator and preserve their
     assert.equal(buttons[0].panel.hidden, false);
 });
 
-test('empty results expand search, and failed expanded requests are surfaced', async () => {
-    const fixture = browser({ api: url => url.searchParams.get('radius') === '10'
-        ? { ok: false, status: 503 } : { ok: true, json: async () => [] } });
+test('empty nearby results do not expand beyond 450 m, and failures are surfaced', async () => {
+    const empty = browser({ api: () => ({ ok: true, json: async () => [{ BusStopCode: 'far', distance: 0.6 }] }) });
+    empty.requests[0].success(positionAt());
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(empty.urls.map(url => url.searchParams.get('radius')), ['0.45']);
+    assert.match(empty.container.innerHTML, /No bus stops found within 450 m/);
+
+    const fixture = browser({ api: () => ({ ok: false, status: 503 }) });
     fixture.requests[0].success(positionAt());
     await new Promise(resolve => setImmediate(resolve));
-    assert.deepEqual(fixture.urls.map(url => url.searchParams.get('radius')), ['1', '5', '10']);
+    assert.deepEqual(fixture.urls.map(url => url.searchParams.get('radius')), ['0.45']);
     assert.match(fixture.container.innerHTML, /Unable to fetch/);
 });
 

@@ -1722,7 +1722,35 @@ body.dark-mode .alerts-indicator-dot {
         transition: transform 0.22s cubic-bezier(0.4, 0, 1, 1);
     }
 
-    /* Extend below Safari's layout viewport while keeping the fade above the nav. */
+    /* A direct fixed layer avoids Safari clipping it to the transformed navigation. */
+    .mobile-nav-backdrop {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: calc(-100px - env(safe-area-inset-bottom, 0px));
+        height: calc(260px + env(safe-area-inset-bottom, 0px));
+        background: linear-gradient(to top, #f5faff 0, #f5faff 165px, rgba(245, 250, 255, 0) 100%);
+        pointer-events: none;
+        z-index: 1019;
+    }
+
+    body.dark-mode .mobile-nav-backdrop {
+        background: linear-gradient(to top, #0f222c 0, #0f222c 165px, rgba(15, 34, 44, 0) 100%);
+    }
+
+    .mobile-nav-backdrop::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+    }
+
+    .mobile-nav-backdrop ~ .mobile-bottom-nav::before,
+    .mobile-nav-backdrop ~ .mobile-bottom-nav::after {
+        display: none;
+    }
+
+    /* Fallback for pages where the navigation script has not run yet. */
     .mobile-bottom-nav::before {
         content: '';
         position: absolute;
@@ -2732,6 +2760,13 @@ img[src*="favicon"] {
 
         body.dark-mode .mobile-bottom-nav::before {
             background: linear-gradient(to top, rgba(15, 34, 44, 0.7) 0, rgba(15, 34, 44, 0.7) 100px, rgba(15, 34, 44, 0) 100%);
+        }
+
+        .mobile-nav-backdrop::before {
+            -webkit-backdrop-filter: blur(20px);
+            backdrop-filter: blur(20px);
+            -webkit-mask-image: linear-gradient(to top, black 0, black 100px, transparent 100%);
+            mask-image: linear-gradient(to top, black 0, black 100px, transparent 100%);
         }
 
         .mobile-bottom-nav ul {

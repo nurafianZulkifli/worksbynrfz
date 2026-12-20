@@ -31,6 +31,16 @@
     new MutationObserver(syncBrowserTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 })();
 
+// Keep Safari's bottom chrome covered independently of the transformed navigation.
+(function () {
+    var nav = document.querySelector('.mobile-bottom-nav');
+    if (!nav || document.querySelector('.mobile-nav-backdrop')) return;
+    var backdrop = document.createElement('div');
+    backdrop.className = 'mobile-nav-backdrop';
+    backdrop.setAttribute('aria-hidden', 'true');
+    nav.parentNode.insertBefore(backdrop, nav);
+})();
+
 // Keep the shared Buszy navigation aligned with the selected transport mode.
 (function () {
     var modeKey = 'buszy-transport-mode';

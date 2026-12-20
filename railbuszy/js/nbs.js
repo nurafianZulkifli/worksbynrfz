@@ -1,6 +1,8 @@
 const apiUrl = 'https://bat-lta-9eb7bbf231a2.herokuapp.com/nearby-bus-stops';
 const arrivalsApiUrl = 'https://bat-lta-9eb7bbf231a2.herokuapp.com/bus-arrivals';
 const nearbyStopLimit = 8;
+const nearbyMaxDistanceMetres = 450;
+const nearbySearchRadius = nearbyMaxDistanceMetres / 1000;
 const nearbyCacheMaxAge = 2 * 60 * 1000;
 const nearbyMovementThreshold = 75;
 const nearbyFetchInterval = 15000;
@@ -25,7 +27,7 @@ function readNearbyCache() {
         const cached = JSON.parse(sessionStorage.getItem('nearbyBusStops') || 'null');
         if (!Array.isArray(cached?.stops) || !Number.isFinite(cached?.timestamp)
             || !Number.isFinite(cached?.latitude) || !Number.isFinite(cached?.longitude)) return null;
-        return cached;
+        return { ...cached, stops: rankNearbyStops(cached.stops, cached.latitude, cached.longitude) };
     } catch (error) {
         console.warn('[nbs.js] Could not read nearby stop cache:', error);
         return null;
@@ -38,8 +40,9 @@ function cacheNearbyStops(stops, latitude, longitude) {
     sessionStorage.setItem('userLocation', JSON.stringify({ latitude, longitude, timestamp }));
 }
 
-function rankNearbyStops(stops, latitude, longitude, radius) {
+function rankNearbyStops(stops, latitude, longitude, radius = nearbySearchRadius) {
     const unique = new Map();
+    const maxDistance = Math.min(radius, nearbySearchRadius);
     stops.forEach(stop => {
         if (!stop?.BusStopCode) return;
         const latitudeValue = Number(stop.Latitude);
@@ -50,7 +53,7 @@ function rankNearbyStops(stops, latitude, longitude, radius) {
             && stop.Latitude !== '' && stop.Longitude !== ''
             ? distanceBetweenCoordinates({ latitude, longitude }, { latitude: latitudeValue, longitude: longitudeValue })
             : (stop.distance !== undefined && stop.distance !== null && stop.distance !== '' && Number.isFinite(suppliedDistance) ? suppliedDistance : NaN);
-        if (!Number.isFinite(distance) || distance < 0 || distance > radius) return;
+        if (!Number.isFinite(distance) || distance < 0 || distance > maxDistance) return;
         const code = String(stop.BusStopCode);
         if (!unique.has(code) || distance < unique.get(code).distance) unique.set(code, { ...stop, distance });
     });
@@ -443,31 +446,21 @@ async function fetchNearbyBusStops(latitude, longitude, { quiet = false } = {}) 
     }
 
     try {
-        for (const radius of [1, 5, 10]) {
-            if (!current()) return;
-            if (radius > 1 && !quiet) busStopsContainer.innerHTML = '<p class="pin-msg">Searching wider area...</p>';
-            const url = new URL(apiUrl);
-            url.searchParams.set('latitude', latitude);
-            url.searchParams.set('longitude', longitude);
-            url.searchParams.set('radius', radius);
-            url.searchParams.set('limit', nearbyStopLimit);
-            const response = await fetch(url);
-            if (!current()) return;
-            if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-            const payload = await response.json();
-            if (!Array.isArray(payload)) throw new Error('Invalid nearby bus stop response');
-            const stops = await completeNearbyStops(payload, latitude, longitude, radius);
-            if (!current()) return;
-            if (stops.length) {
-                cacheNearbyStops(stops, latitude, longitude);
-                displayBusStops(stops, false);
-                return;
-            }
-        }
-        if (current()) {
-            sessionStorage.removeItem('nearbyBusStops');
-            displayBusStops([], false);
-        }
+        const url = new URL(apiUrl);
+        url.searchParams.set('latitude', latitude);
+        url.searchParams.set('longitude', longitude);
+        url.searchParams.set('radius', nearbySearchRadius);
+        url.searchParams.set('limit', nearbyStopLimit);
+        const response = await fetch(url);
+        if (!current()) return;
+        if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        const payload = await response.json();
+        if (!Array.isArray(payload)) throw new Error('Invalid nearby bus stop response');
+        const stops = await completeNearbyStops(payload, latitude, longitude, nearbySearchRadius);
+        if (!current()) return;
+        if (stops.length) cacheNearbyStops(stops, latitude, longitude);
+        else sessionStorage.removeItem('nearbyBusStops');
+        displayBusStops(stops, false);
     } catch (error) {
         console.error('Error fetching nearby bus stops:', error);
         showError();
@@ -511,9 +504,14 @@ function togglePinBusStop(busStop, button) {
 function displayBusStops(busStops, isCached = true) {
     const busStopsContainer = document.getElementById('bus-stops');
     busStopsContainer.innerHTML = ''; // Clear previous results
+    const visibleStops = (Array.isArray(busStops) ? busStops : []).filter(stop => {
+        const distance = Number(stop?.distance);
+        return stop?.distance !== undefined && stop?.distance !== null && stop?.distance !== ''
+            && Number.isFinite(distance) && distance >= 0 && distance <= nearbySearchRadius;
+    });
 
-    if (!busStops || busStops.length === 0) {
-        busStopsContainer.innerHTML = '<p class="pin-msg"><i class="fa-regular fa-circle-info"></i>No Bus Stops found nearby.</p>';
+    if (visibleStops.length === 0) {
+        busStopsContainer.innerHTML = `<p class="pin-msg"><i class="fa-regular fa-circle-info"></i>No bus stops found within ${nearbyMaxDistanceMetres} m.</p>`;
         
         // Enable navigation and show done
         const navbarContainer = document.querySelector('.navbar-container');
@@ -526,7 +524,7 @@ function displayBusStops(busStops, isCached = true) {
     // Retrieve existing pinned bus stops from localStorage
     const pinnedBusStops = JSON.parse(localStorage.getItem('bookmarkedBusStops')) || [];
 
-    busStops.forEach((busStop, idx) => {
+    visibleStops.forEach((busStop, idx) => {
         const distance = busStop.distance < 1
             ? `${(busStop.distance * 1000).toFixed(0)}m`
             : `${Number(busStop.distance).toFixed(2)} km`;

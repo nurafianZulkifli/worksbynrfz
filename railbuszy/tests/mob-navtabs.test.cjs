@@ -17,11 +17,13 @@ function createNavigation(useVisualViewport = false, railSection = false, dark =
     const toastText = {};
     const toastClasses = new Set();
     const meta = { setAttribute() {}, removeAttribute() {} };
+    const inserted = [];
     const media = {
         matches: dark,
         addEventListener(type, handler) { (mediaListeners[type] ||= []).push(handler); }
     };
     const nav = {
+        parentNode: { insertBefore(element, reference) { inserted.push({ element, reference }); } },
         classList: {
             add: name => classes.add(name),
             remove: name => classes.delete(name),
@@ -38,18 +40,19 @@ function createNavigation(useVisualViewport = false, railSection = false, dark =
         createElement() {
             return {
                 dataset: {},
+                attributes: {},
                 classList: {
                     add(name) { toastClasses.add(name); },
                     remove(name) { toastClasses.delete(name); }
                 },
-                setAttribute() {},
+                setAttribute(name, value) { this.attributes[name] = value; },
                 querySelector() { return toastText; }
             };
         },
         readyState: options.readyState || 'loading',
         addEventListener(type, handler) { (documentListeners[type] ||= []).push(handler); },
         documentElement: { clientHeight: 800, scrollHeight: 2000, classList: { toggle() {} }, style: {} },
-        querySelector: selector => selector === '.mobile-bottom-nav' ? nav : selector === 'meta[name="color-scheme"]' ? meta : null,
+        querySelector: selector => selector === '.mobile-bottom-nav' ? nav : selector === 'meta[name="color-scheme"]' ? meta : selector === '.mobile-nav-backdrop' && options.backdrop ? {} : null,
         querySelectorAll: selector => selector === 'meta[name="theme-color"]' ? [meta] : [],
         getElementById: () => null
     };
@@ -97,6 +100,7 @@ function createNavigation(useVisualViewport = false, railSection = false, dark =
         root: document.documentElement,
         body: document.body,
         appended,
+        inserted,
         toastText,
         toastClasses,
         scrollTo(y) {
@@ -267,11 +271,27 @@ test('home and menu declare matching light and dark browser chrome colors', () =
 test('the mobile nav itself covers the area below the layout viewport', () => {
     const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'style-buszy.css'), 'utf8');
     const safari = fs.readFileSync(path.join(__dirname, '..', 'css', 'ios-safari.css'), 'utf8');
-    const backdrop = css.match(/\.mobile-bottom-nav::after\s*\{([^}]+)\}/)[1];
+    const home = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const backdrop = css.match(/\.mobile-nav-backdrop\s*\{([^}]+)\}/)[1];
+    assert.match(backdrop, /position: fixed/);
     assert.match(backdrop, /bottom: calc\(-100px - env\(safe-area-inset-bottom, 0px\)\)/);
     assert.match(backdrop, /height: calc\(260px \+ env\(safe-area-inset-bottom, 0px\)\)/);
     assert.match(backdrop, /#f5faff 165px/);
-    assert.match(css, /body\.dark-mode \.mobile-bottom-nav::after\s*\{[^}]*#0f222c 165px/);
+    assert.match(backdrop, /z-index: 1019/);
+    assert.match(css, /body\.dark-mode \.mobile-nav-backdrop\s*\{[^}]*#0f222c 165px/);
+    assert.match(css, /\.mobile-nav-backdrop ~ \.mobile-bottom-nav::before,\s*\.mobile-nav-backdrop ~ \.mobile-bottom-nav::after\s*\{\s*display: none/);
+    assert.match(home, /<div class="mobile-nav-backdrop" aria-hidden="true"><\/div>\s*<nav class="mobile-bottom-nav">/);
     assert.doesNotMatch(safari, /body::after/);
     assert.match(safari, /:root\.dark-mode,\s*:root:has\(body\.dark-mode\)\s*\{\s*background-color: #0f222c/);
+});
+
+test('the shared script adds the fixed backdrop once, outside the transformed navigation', () => {
+    const nav = createNavigation();
+    assert.equal(nav.inserted.length, 1);
+    assert.equal(nav.inserted[0].element.className, 'mobile-nav-backdrop');
+    assert.equal(nav.inserted[0].element.attributes['aria-hidden'], 'true');
+    assert.equal(nav.inserted[0].reference.parentNode.insertBefore instanceof Function, true);
+
+    const home = createNavigation(false, false, false, { backdrop: true });
+    assert.equal(home.inserted.length, 0);
 });
