@@ -330,7 +330,7 @@ test('the mobile nav itself covers the area below the layout viewport', () => {
     assert.match(css, /body\.dark-mode \.mobile-nav-backdrop::before\s*\{[^}]*#0f222c calc\(205px \+ var\(--mobile-nav-chrome-gap, 0px\)\)/);
     assert.match(css, /body\.dark-mode \.mobile-bottom-nav ul\s*\{\s*background: #1f2f38;/);
     assert.match(css, /\.mobile-nav-backdrop ~ \.mobile-bottom-nav::before,\s*\.mobile-nav-backdrop ~ \.mobile-bottom-nav::after\s*\{\s*display: none/);
-    assert.match(home, /<div class="mobile-nav-backdrop" aria-hidden="true"><\/div>\s*<nav class="mobile-bottom-nav">/);
+    assert.doesNotMatch(home, /<div class="mobile-nav-backdrop"/);
     assert.doesNotMatch(safari, /body::after/);
     assert.match(safari, /:root\.dark-mode,\s*:root:has\(body\.dark-mode\)\s*\{\s*background-color: #0f222c/);
 });
@@ -345,6 +345,17 @@ test('the shared script adds the backdrop once, outside the transformed navigati
     const home = createNavigation(false, false, false, { backdrop: true });
     assert.equal(home.inserted.length, 0);
     assert.equal(home.backdropProperties['--mobile-nav-backdrop-top'], '684px');
+});
+
+test('home uses the same navigation assets and fallback markup as Bus Services', () => {
+    const home = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const services = fs.readFileSync(path.join(__dirname, '..', 'abs.html'), 'utf8');
+    for (const asset of ['css/style-buszy.css', 'css/ios-safari.css?v=20261220-2', 'js/mob-navtabs.js', 'buszy-subp.js']) {
+        assert.ok(home.includes(`"./${asset}"`), asset);
+        assert.ok(services.includes(`"./${asset}"`) || services.includes(`"${asset}"`), asset);
+    }
+    assert.doesNotMatch(home, /<div class="mobile-nav-backdrop"/);
+    assert.doesNotMatch(services, /<div class="mobile-nav-backdrop"/);
 });
 
 test('backdrop tracks document scrolling and the Safari toolbar gap', () => {
