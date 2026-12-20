@@ -16,7 +16,7 @@ function element() {
     const children = [];
     const classes = new Set();
     return {
-        style: {}, dataset: {}, hidden: false, textContent: '', innerHTML: '', value: '',
+        style: { setProperty() {} }, dataset: {}, hidden: false, textContent: '', innerHTML: '', value: '',
         classList: { add: name => classes.add(name), toggle(name, force) { if (force ?? !classes.has(name)) classes.add(name); else classes.delete(name); } },
         get href() { return attributes.get('href'); },
         set href(value) { attributes.set('href', String(value)); },
@@ -39,12 +39,18 @@ function storage(saved) {
     return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
 }
 
-function transport() {
+function transport({ search = '?transport=rail', savedMode } = {}) {
     const ids = new Map();
     const get = id => { if (!ids.has(id)) ids.set(id, element()); return ids.get(id); };
     const tabs = ['rail', 'bus'].map(mode => { const tab = element(); tab.dataset.transportMode = mode; return tab; });
     const positions = [];
-    const window = { location: { hostname: 'example.test', search: '?transport=rail' }, dispatchEvent() {} };
+    const events = [];
+    const listeners = {};
+    const window = {
+        location: { hostname: 'example.test', search },
+        dispatchEvent(event) { events.push(event); },
+        addEventListener(name, handler) { (listeners[name] ||= []).push(handler); }
+    };
     const navigator = { geolocation: { getCurrentPosition(success, error) { positions.push({ success, error }); } } };
     const document = {
         getElementById: get,
@@ -52,19 +58,22 @@ function transport() {
         querySelectorAll: selector => selector === '[data-transport-mode]' ? tabs : []
     };
     const localStorage = storage();
+    if (savedMode) localStorage.setItem('buszy-transport-mode', savedMode);
     const fetch = async url => ({ ok: true, json: async () => url.includes('rail-station-locations') ? locations : [] });
     vm.runInNewContext(transportSource, {
         document, window, navigator, localStorage, fetch, URLSearchParams, console,
         CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } }
     });
-    return { get, positions };
+    return {
+        get, tabs, positions, events, localStorage,
+        emit(name, event) { (listeners[name] || []).forEach(handler => handler(event)); }
+    };
 }
 
 function timings(search = '', saved) {
     const ids = new Map();
     const get = id => { if (!ids.has(id)) ids.set(id, element()); return ids.get(id); };
     get('emptyStatePlaceholder').placeholder = element();
-    get('nearest-train-code').style.setProperty = () => {};
     const window = {
         location: new URL('https://example.test/railbuszy/train-timings.html' + search),
         addEventListener() {},
@@ -112,6 +121,51 @@ test('the nearest station title links directly to its timings and is disabled du
     fixture.positions[1].error({ code: 1 });
     assert.equal(link.getAttribute('aria-disabled'), 'true');
     assert.match(fixture.get('nearest-train-status').textContent, /permission/);
+});
+
+test('transport mode remembers explicit Bus and Rail choices across home loads', () => {
+    const html = fs.readFileSync(path.join(app, 'index.html'), 'utf8');
+    assert.ok(html.indexOf('js/mob-navtabs.js') < html.indexOf('js/transport-mode.js'));
+    assert.ok(html.indexOf('js/transport-mode.js') < html.indexOf('js/nbs.js'));
+    const initial = transport({ search: '', savedMode: 'bus' });
+    assert.equal(initial.get('pinned').hidden, false);
+    assert.equal(initial.get('train-content').hidden, true);
+    initial.tabs[0].fire('click');
+    assert.equal(initial.localStorage.getItem('buszy-transport-mode'), 'rail');
+    assert.equal(initial.get('train-content').hidden, false);
+    assert.equal(initial.events[0].detail.mode, 'rail');
+    const rail = transport({ search: '', savedMode: initial.localStorage.getItem('buszy-transport-mode') });
+    assert.equal(rail.get('pinned').hidden, true);
+    assert.equal(rail.get('train-content').hidden, false);
+    assert.equal(rail.tabs[0].getAttribute('aria-selected'), 'true');
+    rail.tabs[1].fire('click');
+    assert.equal(rail.localStorage.getItem('buszy-transport-mode'), 'bus');
+    assert.equal(rail.get('pinned').hidden, false);
+    assert.equal(rail.events[0].detail.mode, 'bus');
+    const bus = transport({ search: '', savedMode: rail.localStorage.getItem('buszy-transport-mode') });
+    assert.equal(bus.get('pinned').hidden, false);
+    assert.equal(bus.tabs[1].getAttribute('aria-selected'), 'true');
+    assert.equal(bus.positions.length, 0);
+});
+
+test('explicit transport links override a saved choice and synchronize other home tabs', () => {
+    const fixture = transport({ search: '?transport=bus', savedMode: 'rail' });
+    assert.equal(fixture.get('pinned').hidden, false);
+    assert.equal(fixture.localStorage.getItem('buszy-transport-mode'), 'bus');
+    fixture.localStorage.setItem('buszy-transport-mode', 'rail');
+    fixture.emit('storage', { key: 'buszy-transport-mode' });
+    assert.equal(fixture.get('train-content').hidden, false);
+    assert.equal(fixture.positions.length, 0);
+    fixture.localStorage.setItem('buszy-transport-mode', 'bus');
+    fixture.emit('storage', { key: 'unrelated' });
+    assert.equal(fixture.get('train-content').hidden, false);
+    fixture.emit('pageshow', { persisted: true });
+    assert.equal(fixture.get('pinned').hidden, false);
+    fixture.localStorage.removeItem('buszy-transport-mode');
+    fixture.emit('storage', { key: null });
+    assert.equal(fixture.get('pinned').hidden, false);
+    const invalid = transport({ search: '?transport=other', savedMode: 'rail' });
+    assert.equal(invalid.get('train-content').hidden, false);
 });
 
 test('train timings selects a linked station ahead of a saved station and supports manual selection', async () => {

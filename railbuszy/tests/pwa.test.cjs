@@ -99,12 +99,12 @@ test('home precaches its versioned navigation assets and does not override page 
     const version = '20261220-4';
 
     for (const asset of ['css/style-buszy.css', 'css/ios-safari.css', 'js/mob-navtabs.js', 'buszy-subp.js']) {
-        const assetVersion = asset === 'css/style-buszy.css' ? '20261220-5' : version;
+        const assetVersion = asset === 'css/style-buszy.css' || asset === 'js/mob-navtabs.js' ? '20261220-6' : version;
         assert.ok(home.includes(`${asset}?v=${assetVersion}`), asset);
         assert.ok(info.STATIC_ASSETS.includes(`/railbuszy/${asset}?v=${assetVersion}`), asset);
     }
-    assert.ok(home.includes('css/main-page.css?v=20261220-5'));
-    assert.ok(info.STATIC_ASSETS.includes('/railbuszy/css/main-page.css?v=20261220-5'));
+    assert.ok(home.includes('css/main-page.css?v=20261220-6'));
+    assert.ok(info.STATIC_ASSETS.includes('/railbuszy/css/main-page.css?v=20261220-6'));
     assert.ok(home.includes(`manifest.json?v=${version}`));
     assert.equal(manifest.background_color, '#f5faff');
     assert.equal(manifest.theme_color, undefined);
@@ -120,7 +120,7 @@ test('service worker revalidates home HTML and navigation assets online', async 
         return { status: 200, clone: () => ({}) };
     };
     try {
-        for (const asset of ['index.html', 'css/style-buszy.css?v=20261220-4', 'js/mob-navtabs.js?v=20261220-4']) {
+        for (const asset of ['index.html', 'css/style-buszy.css?v=20261220-6', 'js/mob-navtabs.js?v=20261220-6']) {
             let response;
             handlers.fetch({
                 request: { method: 'GET', url: `https://example.test/railbuszy/${asset}` },

@@ -17,7 +17,13 @@ function createNavigation(useVisualViewport = false, railSection = false, dark =
     const toastText = {};
     const toastClasses = new Set();
     const meta = { setAttribute() {}, removeAttribute() {} };
+    const timingsLinks = [
+        { href: './first-last.html', querySelector: () => ({ textContent: 'Timings' }) },
+        { href: './first-last.html', querySelector: () => ({ textContent: 'Timings' }) }
+    ];
     const inserted = [];
+    const backdropProperties = {};
+    const backdrop = { style: { setProperty(name, value) { backdropProperties[name] = value; } } };
     const media = {
         matches: dark,
         addEventListener(type, handler) { (mediaListeners[type] ||= []).push(handler); }
@@ -41,6 +47,7 @@ function createNavigation(useVisualViewport = false, railSection = false, dark =
             return {
                 dataset: {},
                 attributes: {},
+                style: { setProperty(name, value) { backdropProperties[name] = value; } },
                 classList: {
                     add(name) { toastClasses.add(name); },
                     remove(name) { toastClasses.delete(name); }
@@ -52,13 +59,15 @@ function createNavigation(useVisualViewport = false, railSection = false, dark =
         readyState: options.readyState || 'loading',
         addEventListener(type, handler) { (documentListeners[type] ||= []).push(handler); },
         documentElement: { clientHeight: 800, scrollHeight: 2000, classList: { toggle() {} }, style: {} },
-        querySelector: selector => selector === '.mobile-bottom-nav' ? nav : selector === 'meta[name="color-scheme"]' ? meta : selector === '.mobile-nav-backdrop' && options.backdrop ? {} : null,
-        querySelectorAll: selector => selector === 'meta[name="theme-color"]' ? [meta] : [],
+        querySelector: selector => selector === '.mobile-bottom-nav' ? nav : selector === 'meta[name="color-scheme"]' ? meta : selector === '.mobile-nav-backdrop' && options.backdrop ? backdrop : null,
+        querySelectorAll: selector => selector === 'meta[name="theme-color"]' ? [meta]
+            : selector === '.navbar-nav a, .mobile-bottom-nav a' ? timingsLinks : [],
         getElementById: () => null
     };
     const window = {
         location: { pathname: options.pathname || '/railbuszy/' },
         innerWidth: 390,
+        innerHeight: 844,
         scrollY: 0,
         matchMedia: () => media,
         clearTimeout() {},
@@ -69,10 +78,12 @@ function createNavigation(useVisualViewport = false, railSection = false, dark =
         requestAnimationFrame: callback => frames.push(callback)
     };
     const stored = {};
+    if (options.savedMode !== undefined) stored['buszy-transport-mode'] = options.savedMode;
     if (useVisualViewport) {
         window.visualViewport = {
             pageTop: 0,
             height: 800,
+            offsetTop: 0,
             scale: 1,
             addEventListener(type, handler) {
                 (viewportListeners[type] ||= []).push(handler);
@@ -101,20 +112,24 @@ function createNavigation(useVisualViewport = false, railSection = false, dark =
         body: document.body,
         appended,
         inserted,
+        backdropProperties,
         toastText,
         toastClasses,
+        timingsLinks,
         scrollTo(y) {
             window.scrollY = y;
             if (window.visualViewport) window.visualViewport.pageTop = y;
             (listeners.scroll || []).forEach(handler => handler());
             while (frames.length) frames.shift()();
         },
-        moveViewport(y, height = window.visualViewport.height, event = 'scroll') {
+        moveViewport(y, height = window.visualViewport.height, event = 'scroll', offset = 0) {
             window.visualViewport.pageTop = y;
             window.visualViewport.height = height;
+            window.visualViewport.offsetTop = offset;
             (viewportListeners[event] || []).forEach(handler => handler());
             while (frames.length) frames.shift()();
         },
+        setLayoutHeight(height) { window.innerHeight = height; },
         resize(width) {
             window.innerWidth = width;
             (listeners.resize || []).forEach(handler => handler());
@@ -141,6 +156,33 @@ test('accumulates slow scrolling and ignores small direction changes', () => {
 test('ported RailBuddy pages select rail mode without adding a History tab', () => {
     const nav = createNavigation(false, true);
     assert.equal(nav.stored['buszy-transport-mode'], 'rail');
+});
+
+test('an explicit Bus choice is preserved on rail pages and shared timings navigation', () => {
+    for (const pathname of ['/railbuszy/train-timings.html', '/railbuszy/history.html', '/railbuszy/networks/nsl.html']) {
+        const nav = createNavigation(false, true, false, { pathname, savedMode: 'bus' });
+        const prefix = pathname.includes('/networks/') ? '../' : './';
+        assert.equal(nav.stored['buszy-transport-mode'], 'bus', pathname);
+        assert.deepEqual(nav.timingsLinks.map(link => link.href), [prefix + 'first-last.html', prefix + 'first-last.html']);
+        nav.emit('storage', { key: 'buszy-transport-mode' });
+        assert.deepEqual(nav.timingsLinks.map(link => link.href), [prefix + 'first-last.html', prefix + 'first-last.html']);
+    }
+    const train = createNavigation(false, false, false, { pathname: '/railbuszy/train-timings.html', savedMode: 'bus' });
+    assert.equal(train.stored['buszy-transport-mode'], 'bus');
+    assert.equal(train.timingsLinks[0].href, './first-last.html');
+});
+
+test('navigation follows mode changes from another tab without overwriting them', () => {
+    const nav = createNavigation(false, false, false, { pathname: '/railbuszy/menu.html', savedMode: 'bus' });
+    assert.equal(nav.timingsLinks[0].href, './first-last.html');
+    nav.stored['buszy-transport-mode'] = 'rail';
+    nav.emit('storage', { key: 'unrelated' });
+    assert.equal(nav.timingsLinks[0].href, './first-last.html');
+    nav.emit('storage', { key: 'buszy-transport-mode' });
+    assert.equal(nav.timingsLinks[0].href, './train-timings.html');
+    nav.stored['buszy-transport-mode'] = 'bus';
+    nav.emit('storage', { key: 'buszy-transport-mode' });
+    assert.equal(nav.timingsLinks[0].href, './first-last.html');
 });
 
 test('only the Railbuszy main page shows a mode toast', () => {
@@ -273,19 +315,19 @@ test('the mobile nav itself covers the area below the layout viewport', () => {
     const safari = fs.readFileSync(path.join(__dirname, '..', 'css', 'ios-safari.css'), 'utf8');
     const home = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const backdrop = css.match(/\.mobile-nav-backdrop\s*\{([^}]+)\}/)[1];
-    assert.match(backdrop, /position: fixed/);
-    assert.match(backdrop, /bottom: calc\(-100px - env\(safe-area-inset-bottom, 0px\)\)/);
-    assert.match(backdrop, /height: calc\(260px \+ env\(safe-area-inset-bottom, 0px\)\)/);
-    assert.match(backdrop, /#f5faff 165px/);
+    assert.match(backdrop, /position: absolute/);
+    assert.match(backdrop, /top: var\(--mobile-nav-backdrop-top, calc\(100vh - 160px\)\)/);
+    assert.match(backdrop, /height: calc\(260px \+ var\(--mobile-nav-chrome-gap, 0px\) \+ env\(safe-area-inset-bottom, 0px\)\)/);
+    assert.match(backdrop, /#f5faff calc\(165px \+ var\(--mobile-nav-chrome-gap, 0px\)\)/);
     assert.match(backdrop, /z-index: 1019/);
-    assert.match(css, /body\.dark-mode \.mobile-nav-backdrop\s*\{[^}]*#0f222c 165px/);
+    assert.match(css, /body\.dark-mode \.mobile-nav-backdrop\s*\{[^}]*#0f222c calc\(165px \+ var\(--mobile-nav-chrome-gap, 0px\)\)/);
     assert.match(css, /\.mobile-nav-backdrop ~ \.mobile-bottom-nav::before,\s*\.mobile-nav-backdrop ~ \.mobile-bottom-nav::after\s*\{\s*display: none/);
     assert.match(home, /<div class="mobile-nav-backdrop" aria-hidden="true"><\/div>\s*<nav class="mobile-bottom-nav">/);
     assert.doesNotMatch(safari, /body::after/);
     assert.match(safari, /:root\.dark-mode,\s*:root:has\(body\.dark-mode\)\s*\{\s*background-color: #0f222c/);
 });
 
-test('the shared script adds the fixed backdrop once, outside the transformed navigation', () => {
+test('the shared script adds the backdrop once, outside the transformed navigation', () => {
     const nav = createNavigation();
     assert.equal(nav.inserted.length, 1);
     assert.equal(nav.inserted[0].element.className, 'mobile-nav-backdrop');
@@ -294,6 +336,21 @@ test('the shared script adds the fixed backdrop once, outside the transformed na
 
     const home = createNavigation(false, false, false, { backdrop: true });
     assert.equal(home.inserted.length, 0);
+    assert.equal(home.backdropProperties['--mobile-nav-backdrop-top'], '684px');
+});
+
+test('backdrop tracks document scrolling and the Safari toolbar gap', () => {
+    const nav = createNavigation(true);
+    nav.setLayoutHeight(844);
+    nav.moveViewport(200, 744, 'scroll');
+    assert.equal(nav.backdropProperties['--mobile-nav-backdrop-top'], '784px');
+    assert.equal(nav.backdropProperties['--mobile-nav-chrome-gap'], '100px');
+    nav.moveViewport(250, 700, 'resize', 20);
+    assert.equal(nav.backdropProperties['--mobile-nav-backdrop-top'], '790px');
+    assert.equal(nav.backdropProperties['--mobile-nav-chrome-gap'], '124px');
+    nav.moveViewport(400, 844, 'resize');
+    assert.equal(nav.backdropProperties['--mobile-nav-backdrop-top'], '1084px');
+    assert.equal(nav.backdropProperties['--mobile-nav-chrome-gap'], '0px');
 });
 
 test('home mobile cards match Bus Services instead of layering backdrop filters over the fixed chrome', () => {

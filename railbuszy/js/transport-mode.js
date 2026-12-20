@@ -36,7 +36,7 @@
         ? `${Math.round(distance)} m away`
         : `${(distance / 1000).toFixed(1)} km away`;
 
-    function setTransportMode(mode, persistMode, locateStation) {
+    function setTransportMode(mode, persistMode, locateStation, notify = persistMode) {
         const isRail = mode === 'rail';
         transportTabs.forEach(tab => {
             const active = tab.dataset.transportMode === mode;
@@ -48,6 +48,8 @@
         if (categoryTabsContainer) categoryTabsContainer.hidden = isRail;
         if (persistMode) {
             localStorage.setItem(transportModeKey, mode);
+        }
+        if (notify) {
             window.dispatchEvent(new CustomEvent('buszy:transport-mode-change', { detail: { mode } }));
         }
         if (isRail) {
@@ -185,8 +187,19 @@
     trainLocateButton?.addEventListener('click', findNearbyStation);
 
     const requestedMode = new URLSearchParams(window.location.search).get('transport');
-    const savedMode = localStorage.getItem(transportModeKey);
     const hasRequestedMode = requestedMode === 'rail' || requestedMode === 'bus';
-    const initialMode = hasRequestedMode ? requestedMode : (savedMode === 'rail' ? 'rail' : 'bus');
+    const getSavedMode = () => localStorage.getItem(transportModeKey) === 'rail' ? 'rail' : 'bus';
+    const initialMode = hasRequestedMode ? requestedMode : getSavedMode();
     setTransportMode(initialMode, hasRequestedMode, requestedMode === 'rail');
+
+    window.addEventListener?.('storage', event => {
+        if (event.key === transportModeKey || event.key === null) {
+            setTransportMode(getSavedMode(), false, false, true);
+        }
+    });
+    window.addEventListener?.('pageshow', event => {
+        if (event.persisted) {
+            setTransportMode(getSavedMode(), false, false, true);
+        }
+    });
 })();

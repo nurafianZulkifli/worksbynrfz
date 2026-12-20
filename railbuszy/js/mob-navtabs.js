@@ -31,14 +31,43 @@
     new MutationObserver(syncBrowserTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 })();
 
-// Keep Safari's bottom chrome covered independently of the transformed navigation.
+// Safari can leave the browser toolbar outside the visual viewport; track it in document coordinates.
 (function () {
     var nav = document.querySelector('.mobile-bottom-nav');
-    if (!nav || document.querySelector('.mobile-nav-backdrop')) return;
-    var backdrop = document.createElement('div');
-    backdrop.className = 'mobile-nav-backdrop';
-    backdrop.setAttribute('aria-hidden', 'true');
-    nav.parentNode.insertBefore(backdrop, nav);
+    if (!nav) return;
+    var backdrop = document.querySelector('.mobile-nav-backdrop');
+    if (!backdrop) {
+        backdrop = document.createElement('div');
+        backdrop.className = 'mobile-nav-backdrop';
+        backdrop.setAttribute('aria-hidden', 'true');
+        nav.parentNode.insertBefore(backdrop, nav);
+    }
+
+    var viewport = window.visualViewport;
+
+    function positionBackdrop() {
+        if (window.innerWidth > 994) return;
+        var offset = viewport ? viewport.offsetTop || 0 : 0;
+        var visibleHeight = viewport && viewport.height ? viewport.height : window.innerHeight;
+        var scrollTop = viewport && typeof viewport.pageTop === 'number' ? viewport.pageTop : window.scrollY + offset;
+        var bodyOffset = 0;
+        if (window.getComputedStyle && window.getComputedStyle(document.body).position !== 'static') {
+            bodyOffset = document.body.getBoundingClientRect().top + window.scrollY;
+        }
+        var gap = Math.max(0, window.innerHeight - offset - visibleHeight);
+        backdrop.style.setProperty('--mobile-nav-backdrop-top', (scrollTop + visibleHeight - 160 - bodyOffset) + 'px');
+        backdrop.style.setProperty('--mobile-nav-chrome-gap', gap + 'px');
+    }
+
+    positionBackdrop();
+    window.addEventListener('scroll', positionBackdrop, { passive: true });
+    window.addEventListener('resize', positionBackdrop);
+    window.addEventListener('orientationchange', positionBackdrop);
+    window.addEventListener('pageshow', positionBackdrop);
+    if (viewport) {
+        viewport.addEventListener('scroll', positionBackdrop, { passive: true });
+        viewport.addEventListener('resize', positionBackdrop, { passive: true });
+    }
 })();
 
 // Keep the shared Buszy navigation aligned with the selected transport mode.
@@ -46,12 +75,16 @@
     var modeKey = 'buszy-transport-mode';
     var isRailTimingsPage = window.location.pathname.endsWith('/train-timings.html')
         || (document.body && document.body.dataset && document.body.dataset.railbuszySection === 'rail');
-    var mode = isRailTimingsPage || localStorage.getItem(modeKey) === 'rail' ? 'rail' : 'bus';
+    function getMode() {
+        var saved = localStorage.getItem(modeKey);
+        return saved === 'rail' || saved === 'bus' ? saved : (isRailTimingsPage ? 'rail' : 'bus');
+    }
+    var mode = getMode();
     var navPrefix = window.location.pathname.includes('/networks/') ? '../' : './';
     var railTimingsHref = navPrefix + 'train-timings.html';
     var busTimingsHref = navPrefix + 'first-last.html';
     var isMainPage = /(?:^|\/)railbuszy(?:\/(?:index\.html)?)?$/.test(window.location.pathname);
-    if (isRailTimingsPage) localStorage.setItem(modeKey, mode);
+    if (isRailTimingsPage && !localStorage.getItem(modeKey)) localStorage.setItem(modeKey, mode);
 
     var toast = null;
     var toastText;
@@ -100,6 +133,12 @@
         localStorage.setItem(modeKey, mode);
         updateTimingsLinks(mode);
         showTransportToast(mode);
+    });
+    window.addEventListener('storage', function (event) {
+        if (event.key === modeKey || event.key === null) {
+            mode = getMode();
+            updateTimingsLinks(mode);
+        }
     });
 
     if (isMainPage) {

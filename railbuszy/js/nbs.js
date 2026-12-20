@@ -403,7 +403,29 @@ function initializeGeolocationSearch() {
     }
 
     window.requestNearbyBusStops = requestLocation;
-    requestLocation(false);
+    let hasRequestedLocation = false;
+    function requestInitialLocation() {
+        if (hasRequestedLocation || document.getElementById('pinned')?.hidden) return;
+        hasRequestedLocation = true;
+        requestLocation(false);
+    }
+    requestInitialLocation();
+
+    window.addEventListener('buszy:transport-mode-change', event => {
+        if (event.detail?.mode === 'rail') {
+            stopNearbyTracking();
+            if (nearbyLocationPending) {
+                nearbyRequestId++;
+                nearbyFetchId++;
+                nearbyLocationPending = false;
+                hasRequestedLocation = false;
+            }
+            setNearbyNavigation(false);
+        } else if (event.detail?.mode === 'bus' && nearbyTabIsActive()) {
+            requestInitialLocation();
+            if (lastNearbyPosition) startNearbyTracking();
+        }
+    });
 
     window.addEventListener('pagehide', stopNearbyTracking);
     document.addEventListener('visibilitychange', () => {

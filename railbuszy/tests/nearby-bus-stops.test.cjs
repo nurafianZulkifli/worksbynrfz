@@ -65,7 +65,7 @@ function element() {
     };
 }
 
-function browser({ cached, allStops, api, preloader } = {}) {
+function browser({ cached, allStops, api, preloader, busHidden = false } = {}) {
     const localStorage = storage();
     const sessionStorage = storage();
     if (cached) sessionStorage.setItem('nearbyBusStops', JSON.stringify(cached));
@@ -75,13 +75,15 @@ function browser({ cached, allStops, api, preloader } = {}) {
     const container = element();
     container.parentElement = nearby;
     const status = element();
+    const bus = element();
+    bus.hidden = busHidden;
     const button = element();
     button.dataset.category = 'nearby';
     button.classList.add('active');
     button.closest = selector => selector.includes('.category-tab') ? button : null;
     const document = {
         readyState: 'complete', visibilityState: 'visible', listeners: {},
-        getElementById(id) { return ({ 'nearby-content': nearby, 'bus-stops': container, 'nearby-location-status': status })[id] || null; },
+        getElementById(id) { return ({ 'nearby-content': nearby, 'bus-stops': container, 'nearby-location-status': status, pinned: bus })[id] || null; },
         querySelector(selector) { return selector === '.category-tab[data-category="nearby"]' ? button : null; },
         querySelectorAll(selector) { return selector === '.bus-stop' ? container.children : []; },
         createElement: () => element(),
@@ -121,7 +123,7 @@ function browser({ cached, allStops, api, preloader } = {}) {
     };
     vm.runInNewContext(sharedSource, context);
     vm.runInNewContext(source, context);
-    return { context, window, document, nearby, container, status, button, requests, watches, clearedWatches, urls, sessionStorage };
+    return { context, window, document, nearby, container, status, button, bus, requests, watches, clearedWatches, urls, sessionStorage };
 }
 
 function positionAt(coords = position, accuracy = 10) {
@@ -328,6 +330,27 @@ test('switching transport or browser tabs stops tracking without automatically r
     assert.equal(fixture.watches.length, 2);
     fixture.window.fire('pagehide');
     assert.deepEqual(fixture.clearedWatches, [0, 1]);
+});
+
+test('restored Rail mode does not request bus location until Bus is selected', () => {
+    const fixture = browser({ busHidden: true });
+    assert.equal(fixture.requests.length, 0);
+    fixture.window.fire('buszy:transport-mode-change', { detail: { mode: 'rail' } });
+    assert.equal(fixture.requests.length, 0);
+    fixture.bus.hidden = false;
+    fixture.window.fire('buszy:transport-mode-change', { detail: { mode: 'bus' } });
+    assert.equal(fixture.requests.length, 1);
+    fixture.window.fire('buszy:transport-mode-change', { detail: { mode: 'bus' } });
+    assert.equal(fixture.requests.length, 1);
+    fixture.window.fire('buszy:transport-mode-change', { detail: { mode: 'rail' } });
+    fixture.bus.hidden = true;
+    fixture.requests[0].success(positionAt());
+    assert.equal(fixture.watches.length, 0);
+    fixture.bus.hidden = false;
+    fixture.window.fire('buszy:transport-mode-change', { detail: { mode: 'bus' } });
+    assert.equal(fixture.requests.length, 2);
+    fixture.requests[1].success(positionAt());
+    assert.equal(fixture.watches.length, 1);
 });
 
 test('manual refresh bypasses caches and retries transient location errors without stale GPS', () => {
