@@ -45,7 +45,7 @@ const STATIC_ASSETS = [
   APP_PATH + 'css/style-buszy.css',
   APP_PATH + 'css/main-page.css',
   APP_PATH + 'css/where-am-i.css',
-  APP_PATH + 'css/ios-safari.css',
+  APP_PATH + 'css/ios-safari.css?v=20261220-1',
   
   // Buszy scripts
   APP_PATH + 'js/buszy-main.js',
