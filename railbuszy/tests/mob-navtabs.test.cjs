@@ -126,6 +126,7 @@ function createNavigation(useVisualViewport = false, railSection = false, dark =
             window.visualViewport.pageTop = y;
             window.visualViewport.height = height;
             window.visualViewport.offsetTop = offset;
+            window.scrollY = y;
             (viewportListeners[event] || []).forEach(handler => handler());
             while (frames.length) frames.shift()();
         },
@@ -315,12 +316,16 @@ test('the mobile nav itself covers the area below the layout viewport', () => {
     const safari = fs.readFileSync(path.join(__dirname, '..', 'css', 'ios-safari.css'), 'utf8');
     const home = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const backdrop = css.match(/\.mobile-nav-backdrop\s*\{([^}]+)\}/)[1];
-    assert.match(backdrop, /position: absolute/);
-    assert.match(backdrop, /top: var\(--mobile-nav-backdrop-top, calc\(100vh - 160px\)\)/);
-    assert.match(backdrop, /height: calc\(260px \+ var\(--mobile-nav-chrome-gap, 0px\) \+ env\(safe-area-inset-bottom, 0px\)\)/);
-    assert.match(backdrop, /#f5faff calc\(165px \+ var\(--mobile-nav-chrome-gap, 0px\)\)/);
+    const paint = css.match(/\.mobile-nav-backdrop::before\s*\{([^}]+)\}/)[1];
+    assert.match(backdrop, /position: fixed/);
+    assert.match(backdrop, /inset: 0/);
+    assert.match(backdrop, /pointer-events: none/);
     assert.match(backdrop, /z-index: 1019/);
-    assert.match(css, /body\.dark-mode \.mobile-nav-backdrop\s*\{[^}]*#0f222c calc\(165px \+ var\(--mobile-nav-chrome-gap, 0px\)\)/);
+    assert.match(paint, /position: absolute/);
+    assert.match(paint, /top: var\(--mobile-nav-backdrop-top, calc\(100vh - 160px\)\)/);
+    assert.match(paint, /height: calc\(260px \+ var\(--mobile-nav-chrome-gap, 0px\) \+ env\(safe-area-inset-bottom, 0px\)\)/);
+    assert.match(paint, /#f5faff calc\(165px \+ var\(--mobile-nav-chrome-gap, 0px\)\)/);
+    assert.match(css, /body\.dark-mode \.mobile-nav-backdrop::before\s*\{[^}]*#0f222c calc\(165px \+ var\(--mobile-nav-chrome-gap, 0px\)\)/);
     assert.match(css, /\.mobile-nav-backdrop ~ \.mobile-bottom-nav::before,\s*\.mobile-nav-backdrop ~ \.mobile-bottom-nav::after\s*\{\s*display: none/);
     assert.match(home, /<div class="mobile-nav-backdrop" aria-hidden="true"><\/div>\s*<nav class="mobile-bottom-nav">/);
     assert.doesNotMatch(safari, /body::after/);
@@ -343,14 +348,28 @@ test('backdrop tracks document scrolling and the Safari toolbar gap', () => {
     const nav = createNavigation(true);
     nav.setLayoutHeight(844);
     nav.moveViewport(200, 744, 'scroll');
-    assert.equal(nav.backdropProperties['--mobile-nav-backdrop-top'], '784px');
+    assert.equal(nav.backdropProperties['--mobile-nav-backdrop-top'], '584px');
     assert.equal(nav.backdropProperties['--mobile-nav-chrome-gap'], '100px');
     nav.moveViewport(250, 700, 'resize', 20);
-    assert.equal(nav.backdropProperties['--mobile-nav-backdrop-top'], '790px');
     assert.equal(nav.backdropProperties['--mobile-nav-chrome-gap'], '124px');
+    assert.equal(nav.backdropProperties['--mobile-nav-backdrop-top'], '540px');
     nav.moveViewport(400, 844, 'resize');
-    assert.equal(nav.backdropProperties['--mobile-nav-backdrop-top'], '1084px');
+    assert.equal(nav.backdropProperties['--mobile-nav-backdrop-top'], '684px');
     assert.equal(nav.backdropProperties['--mobile-nav-chrome-gap'], '0px');
+});
+
+test('the backdrop stays at the viewport bottom rather than extending the document while scrolling', () => {
+    for (const visualViewport of [false, true]) {
+        const nav = createNavigation(visualViewport);
+        nav.setLayoutHeight(844);
+        nav.setDocumentHeight(1600);
+        const scroll = y => visualViewport ? nav.moveViewport(y, 844) : nav.scrollTo(y);
+        for (const y of [0, 500, 756, 1000, 756, 0]) {
+            scroll(y);
+            assert.equal(nav.backdropProperties['--mobile-nav-backdrop-top'], '684px');
+            assert.equal(nav.root.scrollHeight, 1600);
+        }
+    }
 });
 
 test('home mobile cards match Bus Services instead of layering backdrop filters over the fixed chrome', () => {
@@ -362,5 +381,5 @@ test('home mobile cards match Bus Services instead of layering backdrop filters 
     assert.match(home, /body\.dark-mode \.bus-stop\s*\{\s*background-color: #2b3e49;\s*\}/);
     assert.match(services, /body\.dark-mode \.bus-service-card\s*\{\s*background-color: #2b3e49/);
     assert.doesNotMatch(services, /backdrop-filter/);
-    assert.doesNotMatch(shared, /\.mobile-nav-backdrop::before/);
+    assert.doesNotMatch(shared, /\.mobile-nav-backdrop::after/);
 });

@@ -50,12 +50,9 @@
         var offset = viewport ? viewport.offsetTop || 0 : 0;
         var visibleHeight = viewport && viewport.height ? viewport.height : window.innerHeight;
         var scrollTop = viewport && typeof viewport.pageTop === 'number' ? viewport.pageTop : window.scrollY + offset;
-        var bodyOffset = 0;
-        if (window.getComputedStyle && window.getComputedStyle(document.body).position !== 'static') {
-            bodyOffset = document.body.getBoundingClientRect().top + window.scrollY;
-        }
         var gap = Math.max(0, window.innerHeight - offset - visibleHeight);
-        backdrop.style.setProperty('--mobile-nav-backdrop-top', (scrollTop + visibleHeight - 160 - bodyOffset) + 'px');
+        var top = scrollTop - window.scrollY + visibleHeight - 160;
+        backdrop.style.setProperty('--mobile-nav-backdrop-top', top + 'px');
         backdrop.style.setProperty('--mobile-nav-chrome-gap', gap + 'px');
     }
 

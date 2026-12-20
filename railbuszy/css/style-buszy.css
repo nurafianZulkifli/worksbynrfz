@@ -1722,19 +1722,25 @@ body.dark-mode .alerts-indicator-dot {
         transition: transform 0.22s cubic-bezier(0.4, 0, 1, 1);
     }
 
-    /* Absolute document positioning lets the backdrop paint below Safari's clipped visual viewport. */
+    /* A fixed parent keeps the backdrop out of the document's scrollable overflow. */
     .mobile-nav-backdrop {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 1019;
+    }
+
+    .mobile-nav-backdrop::before {
+        content: '';
         position: absolute;
         left: 0;
         right: 0;
         top: var(--mobile-nav-backdrop-top, calc(100vh - 160px));
         height: calc(260px + var(--mobile-nav-chrome-gap, 0px) + env(safe-area-inset-bottom, 0px));
         background: linear-gradient(to top, #f5faff 0, #f5faff calc(165px + var(--mobile-nav-chrome-gap, 0px)), rgba(245, 250, 255, 0) 100%);
-        pointer-events: none;
-        z-index: 1019;
     }
 
-    body.dark-mode .mobile-nav-backdrop {
+    body.dark-mode .mobile-nav-backdrop::before {
         background: linear-gradient(to top, #0f222c 0, #0f222c calc(165px + var(--mobile-nav-chrome-gap, 0px)), rgba(15, 34, 44, 0) 100%);
     }
 
