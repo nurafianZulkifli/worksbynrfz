@@ -1,6 +1,128 @@
 const apiUrl = 'https://bat-lta-9eb7bbf231a2.herokuapp.com/nearby-bus-stops';
 const arrivalsApiUrl = 'https://bat-lta-9eb7bbf231a2.herokuapp.com/bus-arrivals';
-const arrivalsSummaryCache = new Map();
+const nearbyStopLimit = 8;
+const nearbyCacheMaxAge = 2 * 60 * 1000;
+const nearbyMovementThreshold = 75;
+const nearbyFetchInterval = 15000;
+let nearbyRequestId = 0;
+let nearbyFetchId = 0;
+let nearbyWatchId = null;
+let nearbyLocationPending = false;
+let lastNearbyPosition = null;
+let lastNearbyFetch = 0;
+
+function distanceBetweenCoordinates(first, second) {
+    const radians = value => value * Math.PI / 180;
+    const latitude = radians(second.latitude - first.latitude);
+    const longitude = radians(second.longitude - first.longitude);
+    const value = Math.sin(latitude / 2) ** 2
+        + Math.cos(radians(first.latitude)) * Math.cos(radians(second.latitude)) * Math.sin(longitude / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(Math.max(0, 1 - value)));
+}
+
+function readNearbyCache() {
+    try {
+        const cached = JSON.parse(sessionStorage.getItem('nearbyBusStops') || 'null');
+        if (!Array.isArray(cached?.stops) || !Number.isFinite(cached?.timestamp)
+            || !Number.isFinite(cached?.latitude) || !Number.isFinite(cached?.longitude)) return null;
+        return cached;
+    } catch (error) {
+        console.warn('[nbs.js] Could not read nearby stop cache:', error);
+        return null;
+    }
+}
+
+function cacheNearbyStops(stops, latitude, longitude) {
+    const timestamp = Date.now();
+    sessionStorage.setItem('nearbyBusStops', JSON.stringify({ stops, latitude, longitude, timestamp }));
+    sessionStorage.setItem('userLocation', JSON.stringify({ latitude, longitude, timestamp }));
+}
+
+function rankNearbyStops(stops, latitude, longitude, radius) {
+    const unique = new Map();
+    stops.forEach(stop => {
+        if (!stop?.BusStopCode) return;
+        const latitudeValue = Number(stop.Latitude);
+        const longitudeValue = Number(stop.Longitude);
+        const suppliedDistance = Number(stop.distance);
+        const distance = Number.isFinite(latitudeValue) && Number.isFinite(longitudeValue)
+            && stop.Latitude !== null && stop.Longitude !== null
+            && stop.Latitude !== '' && stop.Longitude !== ''
+            ? distanceBetweenCoordinates({ latitude, longitude }, { latitude: latitudeValue, longitude: longitudeValue })
+            : (stop.distance !== undefined && stop.distance !== null && stop.distance !== '' && Number.isFinite(suppliedDistance) ? suppliedDistance : NaN);
+        if (!Number.isFinite(distance) || distance < 0 || distance > radius) return;
+        const code = String(stop.BusStopCode);
+        if (!unique.has(code) || distance < unique.get(code).distance) unique.set(code, { ...stop, distance });
+    });
+    return [...unique.values()].sort((first, second) => first.distance - second.distance
+        || String(first.BusStopCode).localeCompare(String(second.BusStopCode))).slice(0, nearbyStopLimit);
+}
+
+function cachedAllBusStops() {
+    try {
+        const cached = JSON.parse(localStorage.getItem('allBusStops') || 'null');
+        const stops = Array.isArray(cached) ? cached : cached?.value;
+        return Array.isArray(stops) ? stops : [];
+    } catch (error) {
+        console.warn('[nbs.js] Could not read bus stop data:', error);
+        return [];
+    }
+}
+
+async function completeNearbyStops(stops, latitude, longitude, radius) {
+    // Older API deployments cap results at four; use the preloaded LTA data to complete that list.
+    if (stops.length === 4 && window.BusStopsPreloader) {
+        let allStops = cachedAllBusStops();
+        if (!allStops.length && typeof window.BusStopsPreloader.preload === 'function') {
+            if (await window.BusStopsPreloader.preload()) allStops = cachedAllBusStops();
+        }
+        if (allStops.length) stops = [...stops, ...allStops];
+    }
+    return rankNearbyStops(stops, latitude, longitude, radius);
+}
+
+function nearbyTabIsActive() {
+    const nearby = document.getElementById('nearby-content');
+    const busContent = document.getElementById('pinned');
+    return !!nearby && nearby.classList.contains('active') && !busContent?.hidden
+        && document.visibilityState !== 'hidden';
+}
+
+function setNearbyNavigation(disabled) {
+    document.querySelector('.navbar-container')?.classList.toggle('nav-disabled', disabled);
+    document.querySelector('.mobile-bottom-nav')?.classList.toggle('nav-disabled', disabled);
+}
+
+function showNearbyLocationStatus(message = '') {
+    const status = document.getElementById('nearby-location-status');
+    if (status) {
+        status.textContent = message;
+        status.hidden = !message;
+    }
+}
+
+function stopNearbyTracking() {
+    if (nearbyWatchId !== null && navigator.geolocation?.clearWatch) navigator.geolocation.clearWatch(nearbyWatchId);
+    nearbyWatchId = null;
+}
+
+function startNearbyTracking() {
+    if (nearbyWatchId !== null || !nearbyTabIsActive() || !navigator.geolocation?.watchPosition) return;
+    nearbyWatchId = navigator.geolocation.watchPosition(position => {
+        if (!nearbyTabIsActive() || nearbyLocationPending) return;
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
+        const next = { latitude, longitude };
+        const moved = lastNearbyPosition && distanceBetweenCoordinates(lastNearbyPosition, next) * 1000 >= nearbyMovementThreshold;
+        if (moved && Date.now() - lastNearbyFetch >= nearbyFetchInterval) {
+            lastNearbyPosition = next;
+            showNearbyLocationStatus(position.coords.accuracy > 100 ? `Location is approximate (within ${Math.round(position.coords.accuracy)} m).` : '');
+            fetchNearbyBusStops(latitude, longitude, { quiet: true });
+        }
+    }, error => {
+        console.warn('[nbs.js] Nearby location tracking unavailable:', error.message);
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+}
 
 function getLoadIcon(load, type) {
     if (window.SharedArrivals && typeof window.SharedArrivals.getLoadIcon === 'function') {
@@ -104,13 +226,7 @@ function renderArrivalSummary(arrivals, hiddenServices = []) {
     }
     const visibleArrivals = arrivals.filter(arrival => !hiddenServices.includes(String(arrival.serviceNo)));
     if (!visibleArrivals.length) return '<div class="busNo-card"><span class="arrival-all-hidden">All hidden</span></div>';
-    return visibleArrivals.map(a => `
-        <div class="busNo-card d-flex justify-content-between">
-            <span class="arrival-svc-no arrival-svc-toggle" data-svc="${a.serviceNo}" title="Tap to hide">${a.serviceNo}</span>
-            <span class="bus-time">${formatArrivalTimeStyled(a.eta)}</span>
-            <span style="display: flex; align-items: center; gap: 0.3rem;">${getLoadIcon(a.load, a.type)}</span>
-        </div>
-    `).join('');
+    return visibleArrivals.map(a => window.SharedArrivals.renderServiceSummaryRow(a, formatArrivalTimeStyled, getLoadIcon, true)).join('');
 }
 
 function applyNearbyArrivalFilter(summaryEl, arrivals, busStopCode, resetSlot) {
@@ -145,10 +261,6 @@ function applyNearbyArrivalFilter(summaryEl, arrivals, busStopCode, resetSlot) {
 }
 
 async function getArrivalSummaryForStop(busStopCode) {
-    if (arrivalsSummaryCache.has(busStopCode)) {
-        return arrivalsSummaryCache.get(busStopCode);
-    }
-
     try {
         let data;
         if (window.SharedArrivals && typeof window.SharedArrivals.fetchArrivals === 'function') {
@@ -160,27 +272,15 @@ async function getArrivalSummaryForStop(busStopCode) {
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             data = await response.json();
         }
-        const arrivals = [];
-        (data.Services || []).forEach((service) => {
-            if (service.NextBus?.EstimatedArrival) {
-                arrivals.push({
-                    serviceNo: service.ServiceNo,
-                    eta: service.NextBus.EstimatedArrival,
-                    load: service.NextBus.Load,
-                    type: service.NextBus.Type
-                });
-            }
-        });
+        const arrivals = window.SharedArrivals.getServiceSummaryArrivals(data);
 
         const sortByArrival = localStorage.getItem('sortByArrival') !== 'disabled';
         if (sortByArrival) {
             arrivals.sort((a, b) => new Date(a.eta) - new Date(b.eta));
         }
-        arrivalsSummaryCache.set(busStopCode, arrivals);
         return arrivals;
     } catch (error) {
         console.warn('[nbs.js] Failed to load arrival summary:', error);
-        arrivalsSummaryCache.set(busStopCode, []);
         return [];
     }
 }
@@ -195,22 +295,7 @@ function isInstagramInAppBrowser() {
 // Initialize geolocation search
 function initializeGeolocationSearch() {
     const busStopsContainer = document.getElementById('bus-stops');
-
-    // Disable navigation while loading
-    const navbarContainer = document.querySelector('.navbar-container');
-    const mobileBottomNav = document.querySelector('.mobile-bottom-nav');
-    
-    // Helper to enable navigation
-    function enableNavigation() {
-        if (navbarContainer) navbarContainer.classList.remove('nav-disabled');
-        if (mobileBottomNav) mobileBottomNav.classList.remove('nav-disabled');
-    }
-
-    // Helper to disable navigation
-    function disableNavigation() {
-        if (navbarContainer) navbarContainer.classList.add('nav-disabled');
-        if (mobileBottomNav) mobileBottomNav.classList.add('nav-disabled');
-    }
+    if (!busStopsContainer) return;
 
     // Helper to show Instagram limitation message
     function showInstagramLimitationMessage() {
@@ -223,7 +308,7 @@ function initializeGeolocationSearch() {
             </button>
         `;
         
-        enableNavigation();
+        setNearbyNavigation(false);
         
         const openBtn = document.getElementById('open-default-browser-btn');
         if (openBtn) {
@@ -250,103 +335,90 @@ function initializeGeolocationSearch() {
     }
 
 
-    // Helper to show error only if nothing can be loaded
-    function showLocationError() {
-        busStopsContainer.innerHTML = '<p class="pin-msg"><i class="fa-regular fa-triangle-exclamation"></i>Unable to retrieve your location. Please enable location permissions.</p>';
-        enableNavigation();
+    function showLocationError(error) {
+        const message = error?.code === 1
+            ? 'Location permission is needed to find nearby bus stops. Please enable it in your browser settings.'
+            : 'Unable to retrieve your location. Please try again when location access is available.';
+        busStopsContainer.innerHTML = `<p class="pin-msg"><i class="fa-regular fa-triangle-exclamation"></i>${message}</p>`;
+        setNearbyNavigation(false);
     }
 
     function requestLocation(force = false) {
-        // Check if running in Instagram in-app browser
+        const requestId = ++nearbyRequestId;
         if (isInstagramInAppBrowser()) {
             showInstagramLimitationMessage();
             return;
         }
 
-        // Check if we have cached bus stops and not forcing a refresh
         if (!force) {
-            const cachedBusStops = sessionStorage.getItem('nearbyBusStops');
-            if (cachedBusStops) {
-                try {
-                    const busStops = JSON.parse(cachedBusStops);
-                    displayBusStops(busStops, true); // true = isCached
-                } catch (error) {
-                    console.error('Error parsing cached bus stops:', error);
-                }
+            const cached = readNearbyCache();
+            if (cached && Date.now() - cached.timestamp < nearbyCacheMaxAge) {
+                nearbyLocationPending = false;
+                lastNearbyPosition = { latitude: cached.latitude, longitude: cached.longitude };
+                displayBusStops(cached.stops, true);
+                startNearbyTracking();
                 return;
             }
         }
 
-        // Try cached location first, unless force is true
-        const cachedLocation = sessionStorage.getItem('userLocation');
-        if (cachedLocation && !force) {
-            const { latitude, longitude } = JSON.parse(cachedLocation);
-            fetchNearbyBusStops(latitude, longitude, showLocationError);
-            return;
-        }
-
-        // Check if geolocation is available
+        nearbyFetchId++;
         if (!navigator.geolocation) {
             busStopsContainer.innerHTML = '<p class="pin-msg"><i class="fa-regular fa-circle-info"></i>Geolocation is not supported by your browser.</p>';
-            enableNavigation();
+            setNearbyNavigation(false);
             return;
         }
 
-        // Show spinner while waiting for location
-        disableNavigation();
+        nearbyLocationPending = true;
+        setNearbyNavigation(true);
+        showNearbyLocationStatus();
         busStopsContainer.innerHTML = '<p class="pin-msg"><svg class="spinner" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="45"><animateTransform attributeName="transform" type="rotate" values="-90;810" keyTimes="0;1" dur="2s" repeatCount="indefinite" /><animate attributeName="stroke-dashoffset" values="0%;0%;-157.080%" calcMode="spline" keySplines="0.61, 1, 0.88, 1; 0.12, 0, 0.39, 0" keyTimes="0;0.5;1" dur="2s" repeatCount="indefinite" /><animate attributeName="stroke-dasharray" values="0% 314.159%;157.080% 157.080%;0% 314.159%" calcMode="spline" keySplines="0.61, 1, 0.88, 1; 0.12, 0, 0.39, 0" keyTimes="0;0.5;1" dur="2s" repeatCount="indefinite" /></circle></svg>Searching for nearby bus stops...</p>';
 
-        navigator.geolocation.getCurrentPosition((position) => {
-            const latitude = position.coords.latitude;
-            const longitude = position.coords.longitude;
-            console.log('Location obtained:', latitude, longitude);
-            sessionStorage.setItem('userLocation', JSON.stringify({ latitude, longitude }));
-            fetchNearbyBusStops(latitude, longitude, showLocationError);
-        }, (error) => {
-            const errorMessages = {
-                1: 'Permission denied - please enable location in browser settings',
-                2: 'Position unavailable - geolocation service error',
-                3: 'Request timeout - please check your connection'
-            };
-            console.error('Geolocation error code:', error.code, 'message:', errorMessages[error.code] || error.message);
-            
-            // Auto-retry with lower accuracy and longer timeout
-            console.log('Retrying geolocation with lower accuracy settings...');
-            setTimeout(() => {
-                navigator.geolocation.getCurrentPosition((position) => {
-                    const latitude = position.coords.latitude;
-                    const longitude = position.coords.longitude;
-                    console.log('Location obtained on retry:', latitude, longitude);
-                    sessionStorage.setItem('userLocation', JSON.stringify({ latitude, longitude }));
-                    fetchNearbyBusStops(latitude, longitude, showLocationError);
-                }, (retryError) => {
-                    const retryMessages = {
-                        1: 'Permission denied - please enable location in browser settings',
-                        2: 'Position unavailable - geolocation service error',
-                        3: 'Request timeout - please check your connection'
-                    };
-                    console.error('Geolocation retry failed code:', retryError.code, 'message:', retryMessages[retryError.code] || retryError.message);
-                    showLocationError();
-                }, {
-                    enableHighAccuracy: false,
-                    timeout: 15000,
-                    maximumAge: 60000
-                });
-            }, 2000);
-        }, {
-            enableHighAccuracy: true,
-            timeout: 15000,
-            maximumAge: 0
-        });
+        function found(position) {
+            if (requestId !== nearbyRequestId) return;
+            nearbyLocationPending = false;
+            const { latitude, longitude, accuracy } = position.coords;
+            lastNearbyPosition = { latitude, longitude };
+            showNearbyLocationStatus(accuracy > 100 ? `Location is approximate (within ${Math.round(accuracy)} m).` : '');
+            fetchNearbyBusStops(latitude, longitude);
+            startNearbyTracking();
+        }
+
+        function failed(error) {
+            if (requestId !== nearbyRequestId) return;
+            nearbyLocationPending = false;
+            console.warn('[nbs.js] Unable to get location:', error.message);
+            showLocationError(error);
+        }
+
+        navigator.geolocation.getCurrentPosition(found, error => {
+            if (requestId !== nearbyRequestId) return;
+            if (error.code === 1) {
+                failed(error);
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(found, failed, {
+                enableHighAccuracy: false, timeout: 15000, maximumAge: 0
+            });
+        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
     }
 
-    // Try to fetch location on load (without forcing, so cached results are used)
+    window.requestNearbyBusStops = requestLocation;
     requestLocation(false);
 
-    // Add refresh event listener - don't force refresh, use cached results if available
-    window.addEventListener('pageshow', (event) => {
-        requestLocation(false);
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) requestLocation(true);
     });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') stopNearbyTracking();
+        else if (nearbyTabIsActive()) requestLocation(true);
+    });
+    document.addEventListener('click', event => {
+        if (event.target.closest('#category-tabs .category-tab, [data-transport-mode]')) {
+            if (nearbyTabIsActive()) startNearbyTracking();
+            else stopNearbyTracking();
+        }
+    });
+    document.querySelector('.category-tab[data-category="nearby"]')?.addEventListener('click', refreshNearbyBusStops);
 }
 
 // Execute geolocation initialization immediately or on DOMContentLoaded
@@ -357,49 +429,51 @@ if (document.readyState === 'loading') {
     initializeGeolocationSearch();
 }
 
-async function fetchNearbyBusStops(latitude, longitude, onError) {
+async function fetchNearbyBusStops(latitude, longitude, { quiet = false } = {}) {
+    const requestId = ++nearbyFetchId;
     const busStopsContainer = document.getElementById('bus-stops');
-    try {
-        console.log('Fetching nearby bus stops for:', latitude, longitude);
-        const response = await fetch(`${apiUrl}?latitude=${latitude}&longitude=${longitude}&radius=5`);
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    if (!busStopsContainer) return;
+    lastNearbyFetch = Date.now();
+    function current() { return requestId === nearbyFetchId; }
+    function showError() {
+        if (!current()) return;
+        if (quiet) {
+            showNearbyLocationStatus('Unable to refresh nearby stops. Please check your connection and try again.');
+            return;
         }
-        const busStops = await response.json();
-        console.log('Received bus stops:', busStops);
-        if (busStops && busStops.length > 0) {
-            // Cache the bus stops in sessionStorage
-            sessionStorage.setItem('nearbyBusStops', JSON.stringify(busStops));
-            displayBusStops(busStops, false);
-        } else {
-            // No stops found in 5km, auto-retry with 10km radius
-            console.log('No stops in 5km radius, auto-retrying with 10km...');
-            busStopsContainer.innerHTML = '<p class="pin-msg"><svg class="spinner" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="45"><animateTransform attributeName="transform" type="rotate" values="-90;810" keyTimes="0;1" dur="2s" repeatCount="indefinite" /><animate attributeName="stroke-dashoffset" values="0%;0%;-157.080%" calcMode="spline" keySplines="0.61, 1, 0.88, 1; 0.12, 0, 0.39, 0" keyTimes="0;0.5;1" dur="2s" repeatCount="indefinite" /><animate attributeName="stroke-dasharray" values="0% 314.159%;157.080% 157.080%;0% 314.159%" calcMode="spline" keySplines="0.61, 1, 0.88, 1; 0.12, 0, 0.39, 0" keyTimes="0;0.5;1" dur="2s" repeatCount="indefinite" /></circle></svg>Searching wider area...</p>';
-            try {
-                const expandResponse = await fetch(`${apiUrl}?latitude=${latitude}&longitude=${longitude}&radius=10`);
-                if (expandResponse.ok) {
-                    const expandedStops = await expandResponse.json();
-                    if (expandedStops && expandedStops.length > 0) {
-                        sessionStorage.setItem('nearbyBusStops', JSON.stringify(expandedStops));
-                        displayBusStops(expandedStops, false);
-                    } else {
-                        busStopsContainer.innerHTML = '<p class="pin-msg"><i class="fa-regular fa-circle-info"></i>No Bus Stops found nearby.</p>';
-                        enableNavigation();
-                    }
-                } else {
-                    busStopsContainer.innerHTML = '<p class="pin-msg"><i class="fa-regular fa-circle-info"></i>No Bus Stops found nearby.</p>';
-                    enableNavigation();
-                }
-            } catch (expandError) {
-                console.error('Error during expanded search:', expandError);
-                busStopsContainer.innerHTML = '<p class="pin-msg"><i class="fa-regular fa-circle-info"></i>No Bus Stops found nearby.</p>';
-                enableNavigation();
+        busStopsContainer.innerHTML = '<p class="pin-msg"><i class="fa-regular fa-triangle-exclamation"></i>Unable to fetch bus stops. Please check your connection and try again.</p>';
+        setNearbyNavigation(false);
+    }
+
+    try {
+        for (const radius of [1, 5, 10]) {
+            if (!current()) return;
+            if (radius > 1 && !quiet) busStopsContainer.innerHTML = '<p class="pin-msg">Searching wider area...</p>';
+            const url = new URL(apiUrl);
+            url.searchParams.set('latitude', latitude);
+            url.searchParams.set('longitude', longitude);
+            url.searchParams.set('radius', radius);
+            url.searchParams.set('limit', nearbyStopLimit);
+            const response = await fetch(url);
+            if (!current()) return;
+            if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            const payload = await response.json();
+            if (!Array.isArray(payload)) throw new Error('Invalid nearby bus stop response');
+            const stops = await completeNearbyStops(payload, latitude, longitude, radius);
+            if (!current()) return;
+            if (stops.length) {
+                cacheNearbyStops(stops, latitude, longitude);
+                displayBusStops(stops, false);
+                return;
             }
+        }
+        if (current()) {
+            sessionStorage.removeItem('nearbyBusStops');
+            displayBusStops([], false);
         }
     } catch (error) {
         console.error('Error fetching nearby bus stops:', error);
-        busStopsContainer.innerHTML = '<p class="pin-msg"><i class="fa-regular fa-triangle-exclamation"></i>Unable to fetch bus stops. Please check your connection and try again.</p>';
-        enableNavigation();
+        showError();
     }
 }
 
@@ -436,7 +510,7 @@ function togglePinBusStop(busStop, button) {
     }
 }
 
-// Display the 3 nearest bus stops
+// Display the nearest bus stops in distance order.
 function displayBusStops(busStops, isCached = true) {
     const busStopsContainer = document.getElementById('bus-stops');
     busStopsContainer.innerHTML = ''; // Clear previous results
@@ -458,7 +532,7 @@ function displayBusStops(busStops, isCached = true) {
     busStops.forEach((busStop, idx) => {
         const distance = busStop.distance < 1
             ? `${(busStop.distance * 1000).toFixed(0)}m`
-            : `${busStop.distance.toFixed(2)} km`;
+            : `${Number(busStop.distance).toFixed(2)} km`;
 
         const isPinned = pinnedBusStops.some((stop) => stop.BusStopCode === busStop.BusStopCode);
 
@@ -643,13 +717,6 @@ function displayBusStops(busStops, isCached = true) {
         busStopsContainer.appendChild(busStopElement);
     });
 
-    // Refresh button removed - auto-refresh triggered on nearby tab click instead
-    // Remove any existing refresh button container if it exists
-    const existingHeader = busStopsContainer.parentElement.querySelector('[data-refresh-header]');
-    if (existingHeader) {
-        existingHeader.remove();
-    }
-
     // Apply current search filter if one exists
     const searchInput = document.getElementById('bus-stop-search');
     if (searchInput && searchInput.value) {
@@ -670,52 +737,7 @@ function displayBusStops(busStops, isCached = true) {
 
 // Refresh nearby bus stops - called when nearby tab is clicked
 function refreshNearbyBusStops() {
-    console.log('Refreshing nearby bus stops');
-    const busStopsContainer = document.getElementById('bus-stops');
-    const navbarContainer = document.querySelector('.navbar-container');
-    const mobileBottomNav = document.querySelector('.mobile-bottom-nav');
-    
-    // Clear all cached data to force refresh
-    console.log('Clearing cached data');
-    sessionStorage.removeItem('nearbyBusStops');
-    sessionStorage.removeItem('userLocation');
-    arrivalsSummaryCache.clear();
-    
-    // Disable navigation and show loading
-    if (navbarContainer) navbarContainer.classList.add('nav-disabled');
-    if (mobileBottomNav) mobileBottomNav.classList.add('nav-disabled');
-    busStopsContainer.innerHTML = '<p class="pin-msg"><svg class="spinner" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="45"><animateTransform attributeName="transform" type="rotate" values="-90;810" keyTimes="0;1" dur="2s" repeatCount="indefinite" /><animate attributeName="stroke-dashoffset" values="0%;0%;-157.080%" calcMode="spline" keySplines="0.61, 1, 0.88, 1; 0.12, 0, 0.39, 0" keyTimes="0;0.5;1" dur="2s" repeatCount="indefinite" /><animate attributeName="stroke-dasharray" values="0% 314.159%;157.080% 157.080%;0% 314.159%" calcMode="spline" keySplines="0.61, 1, 0.88, 1; 0.12, 0, 0.39, 0" keyTimes="0;0.5;1" dur="2s" repeatCount="indefinite" /></circle></svg>Refreshing nearby bus stops...</p>';
-    
-    // Force a new location request (don't use cached location)
-    if (!navigator.geolocation) {
-        console.error('Geolocation not supported');
-        busStopsContainer.innerHTML = '<p class="pin-msg"><i class="fa-regular fa-circle-info"></i>Geolocation is not supported by your browser.</p>';
-        if (navbarContainer) navbarContainer.classList.remove('nav-disabled');
-        if (mobileBottomNav) mobileBottomNav.classList.remove('nav-disabled');
-        return;
-    }
-
-    console.log('Requesting current position');
-    navigator.geolocation.getCurrentPosition((position) => {
-        const latitude = position.coords.latitude;
-        const longitude = position.coords.longitude;
-        console.log('Got position:', latitude, longitude);
-        sessionStorage.setItem('userLocation', JSON.stringify({ latitude, longitude }));
-        fetchNearbyBusStops(latitude, longitude, () => {
-            busStopsContainer.innerHTML = '<p class="pin-msg"><i class="fa-regular fa-triangle-exclamation"></i>Unable to refresh. Please try again.</p>';
-            if (navbarContainer) navbarContainer.classList.remove('nav-disabled');
-            if (mobileBottomNav) mobileBottomNav.classList.remove('nav-disabled');
-        });
-    }, (error) => {
-        console.error('Geolocation error:', error);
-        busStopsContainer.innerHTML = '<p class="pin-msg"><i class="fa-regular fa-triangle-exclamation"></i>Unable to retrieve location. Please try again.<br><small style="font-size: 12px; opacity: 0.7;">Error: ' + error.message + '</small></p>';
-        if (navbarContainer) navbarContainer.classList.remove('nav-disabled');
-        if (mobileBottomNav) mobileBottomNav.classList.remove('nav-disabled');
-    }, {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 0
-    });
+    if (window.requestNearbyBusStops) window.requestNearbyBusStops(true);
 }
 
 // Make refreshNearbyBusStops available globally
@@ -743,17 +765,15 @@ document.addEventListener('DOMContentLoaded', () => {
         // Start new interval - refresh only the arrival summaries in open sections
         refreshIntervalId = setInterval(() => {
             // Only refresh visible arrival summary cards
-            document.querySelectorAll('.bus-stop-arrivals-summary.card-content-art').forEach((summaryEl) => {
+            document.querySelectorAll('#bus-stops .bus-stop-arrivals-summary.card-content-art').forEach((summaryEl) => {
                 const busStopElement = summaryEl.closest('.bus-stop');
                 if (busStopElement) {
                     const collapseSection = busStopElement.querySelector('.bus-stop-options-collapse');
                     const busStopCode = busStopElement.querySelector('.bus-stop-code-text')?.textContent;
                     if (busStopCode && collapseSection && collapseSection.classList.contains('show')) {
-                        busStopElement.classList.add('arrivals-pending');
                         getArrivalSummaryForStop(busStopCode).then((arrivals) => {
                             const resetSlot = busStopElement.querySelector('.arrival-filter-reset-slot');
                             applyNearbyArrivalFilter(summaryEl, arrivals, busStopCode, resetSlot);
-                            busStopElement.classList.remove('arrivals-pending');
                             if (collapseSection.classList.contains('show')) {
                                 collapseSection.style.maxHeight = collapseSection.scrollHeight + 'px';
                             }
@@ -811,19 +831,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Use event delegation for refresh button - listen on nearby-content parent
-    const nearbyContent = document.getElementById('nearby-content');
-    if (nearbyContent) {
-        // console.log('Setting up refresh button event listener on nearby-content');
-        nearbyContent.addEventListener('click', (event) => {
-            if (event.target.closest('#refresh-nearby-btn')) {
-                console.log('Refresh button click detected');
-                handleRefreshClick();
-            }
-        });
-    } else {
-        console.warn('nearby-content container not found');
-    }
 });
 
 // Populate the search bar with the BusStopCode from query parameters

@@ -40,7 +40,7 @@ for (const [scopePath, basePath] of [['/railbuszy/', '/'], ['/nrfz-dev/railbuszy
         assert.ok(!info.STATIC_ASSETS.some(asset => asset.startsWith(basePath + 'buszy/')));
 
         for (const asset of info.STATIC_ASSETS) {
-            const relativePath = asset.slice(basePath.length);
+            const relativePath = asset.slice(basePath.length).split('?')[0];
             assert.ok(fs.existsSync(path.join(repoDir, relativePath)), `Missing precache asset: ${asset}`);
         }
 

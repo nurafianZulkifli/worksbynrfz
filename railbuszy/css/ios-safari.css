@@ -1,4 +1,19 @@
-/* Safari and WebKit adjustments shared by Railbuszy pages. */
+/* Browser chrome and Safari/WebKit adjustments shared by Railbuszy pages. */
+:root {
+    background-color: #f5faff;
+}
+
+:root.dark-mode,
+:root:has(body.dark-mode) {
+    background-color: #0f222c;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not(.light-mode) {
+        background-color: #0f222c;
+    }
+}
+
 @supports (-webkit-touch-callout: none) or (-webkit-nbsp-mode: space) {
     :root {
         -webkit-text-size-adjust: 100%;
@@ -28,31 +43,8 @@
     }
 
     @media (max-width: 994px) {
-        /* Safari's bottom toolbar can overlap the layout viewport below the fixed nav. */
-        body::after {
-            content: '';
-            position: fixed;
-            left: 0;
-            right: 0;
-            bottom: -100px;
-            height: 240px;
-            background: linear-gradient(to top, #f5faff 0, #f5faff 140px, rgba(245, 250, 255, 0) 100%);
-            pointer-events: none;
-            z-index: 1019;
-        }
-
-        body.dark-mode::after {
-            background: linear-gradient(to top, #0f222c 0, #0f222c 140px, rgba(15, 34, 44, 0) 100%);
-        }
-
         .breadcrumb.breadcrumb-fixed {
             top: max(20px, env(safe-area-inset-top, 20px));
-        }
-    }
-
-    @media (display-mode: standalone) {
-        body::after {
-            display: none;
         }
     }
 }

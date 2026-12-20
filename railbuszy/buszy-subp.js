@@ -28,7 +28,7 @@ function syncColorScheme() {
 
 function syncPwaMetaTheme() {
     const selectedDark = shouldBeDark();
-    const selectedColor = selectedDark ? '#0f1419' : '#ffffff';
+    const selectedColor = selectedDark ? '#0f222c' : '#f5faff';
 
     document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
         meta.removeAttribute('media');
@@ -41,6 +41,8 @@ function syncPwaMetaTheme() {
     }
 
     document.documentElement.style.colorScheme = selectedDark ? 'dark' : 'light';
+    document.documentElement.classList.toggle('dark-mode', selectedDark);
+    document.documentElement.classList.toggle('light-mode', !selectedDark);
 }
 
 // Apply theme on page load

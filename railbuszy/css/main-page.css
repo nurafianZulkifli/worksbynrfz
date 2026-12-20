@@ -529,6 +529,107 @@
       font-weight: 800;
   }
 
+  .list-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 2rem 1rem 0.75rem;
+  }
+
+  .list-section-header .list-section-heading {
+      flex-shrink: 0;
+      margin: 0;
+  }
+
+  .list-section-header .category-tabs-container {
+      flex: 0 1 auto;
+      justify-content: flex-end;
+      width: auto;
+      min-width: 0;
+      padding: 0;
+  }
+
+  .list-section-header .category-tabs-container[hidden] {
+      display: none;
+  }
+
+  .list-section-header .category-tabs {
+      gap: 4px;
+      width: auto;
+      min-width: 0;
+      padding: 4px;
+      border: 1px solid #e0e0e0;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      mask-image: none;
+      -webkit-mask-image: none;
+  }
+
+  body.dark-mode .list-section-header .category-tabs {
+      border-color: #2b2b2b33;
+      background: #1f2e37;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.233), 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+
+  .list-section-header .category-tab {
+      justify-content: center;
+      width: 52px;
+      min-height: 36px;
+      padding: 0.4rem;
+      border: 1px solid #2b2b2b33;
+      border-radius: 16px;
+      background: #1f84a2;
+      box-shadow: none;
+      color: #fff;
+      font-size: 1rem;
+      transform: none;
+  }
+
+  .list-section-header .category-tab.active {
+      background: #1b5e72;
+      border-color: rgba(255, 255, 255, 0.35);
+  }
+
+  body.dark-mode .list-section-header .category-tab {
+      background: #176981;
+      color: #fff;
+  }
+
+  body.dark-mode .list-section-header .category-tab.active {
+      background: #1f84a2;
+      border-color: rgba(255, 255, 255, 0.35);
+  }
+
+  .list-section-header .category-tab:hover,
+  .list-section-header .category-tab:focus-visible,
+  body.dark-mode .list-section-header .category-tab:hover,
+  body.dark-mode .list-section-header .category-tab:focus-visible {
+      background: #1b5e72;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+      color: #fff;
+      transform: none;
+  }
+
+  .list-section-header .category-tab:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+  }
+
+  .list-section-header .bus-service-tab {
+      min-height: 36px;
+      padding: 0.4rem;
+      border-radius: 16px;
+      font-size: 0.78rem;
+  }
+
+  @media (max-width: 400px) {
+      .list-section-header .category-tab {
+          width: 44px;
+      }
+  }
+
   #pinned {
       scroll-margin-top: 24px;
   }
@@ -657,6 +758,7 @@
       align-items: center;
       flex-wrap: wrap;
       width: 100%;
+      container-type: inline-size;
   }
 
   .bus-stop-options-footer {
@@ -673,10 +775,21 @@
 
   .bus-stop-arrivals-summary.card-content-art {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(140px, 190px));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 190px));
       gap: 1.05rem 2.6rem;
       width: 100%;
       padding: 0.2rem 0.3rem;
+  }
+
+  @container (min-width: 480px) {
+      .bus-stop-arrivals-summary.card-content-art {
+          grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+          gap: 1.05rem 1.5rem;
+      }
+
+      .bus-stop-arrivals-summary .busNo-card .arrival-timing-next {
+          display: flex;
+      }
   }
 
   .arrivals-pending .bus-stop-arrivals-summary,
@@ -695,6 +808,37 @@
       align-items: center;
       gap: 0.4rem;
       min-width: 0;
+  }
+
+  .busNo-card span.arrival-timings {
+      flex: 1;
+      align-items: center;
+      min-width: 0;
+      gap: 0.75rem;
+  }
+
+  .busNo-card span.arrival-timing {
+      flex: 1;
+      align-items: center;
+      gap: 0.3rem;
+      min-width: 0;
+  }
+
+  .busNo-card span.arrival-timing-next {
+      display: none;
+      padding-left: 0.75rem;
+      border-left: 1px solid rgba(96, 125, 150, 0.3);
+  }
+
+  .busNo-card .bus-time {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+      padding-left: 0;
+  }
+
+  .busNo-card .arrival-fleet {
+      flex-shrink: 0;
   }
 
   .arrival-svc-no {
@@ -1255,15 +1399,6 @@
           font-size: 1.1rem;
       }
 
-      #scroll-indicator {
-          height: 100%;
-          width: 0;
-          background: none;
-          color: #fff;
-          transition: width 0.1s ease;
-      }
-
-
       .category-tab {
           padding: 8px 12px;
           font-size: 0.75rem;
@@ -1460,26 +1595,6 @@
       right: 58px;
   }
 
-  #cv-bat .category-tabs-container {
-      justify-content: flex-start;
-  }
-
-  #cv-bat .category-tabs {
-      width: 100%;
-      padding: 20px 14px 2px;
-      gap: 8px;
-      mask-image: none;
-      -webkit-mask-image: none;
-  }
-
-  #cv-bat .category-tab,
-  #cv-bat .bus-service-tab {
-      padding: 8px 13px;
-      font-size: 0.78rem;
-      box-shadow: none;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.233), 0 1px 5px rgba(0, 0, 0, 0.1);
-  }
-
   body.dark-mode #cv-bat {
       background-color: #192d3a !important;
   }
@@ -1563,7 +1678,7 @@
   }
 
   #cv-bat:has(+ .inline-search-view.open) .search-container,
-  #cv-bat:has(+ .inline-search-view.open) .category-tabs-container {
+  #cv-bat:has(+ .inline-search-view.open) ~ #pinned .category-tabs-container {
       visibility: hidden;
       opacity: 0;
       pointer-events: none;
@@ -1914,6 +2029,18 @@
         justify-self: start;
     }
 
+    @media (min-width: 546px) {
+        .train-nearby-card {
+            grid-template-areas:
+                "heading button"
+                ". status";
+        }
+
+        .train-nearby-card .train-locate-button {
+            justify-self: center;
+        }
+    }
+
     .train-nearby-card-heading,
     .train-status-heading {
         display: flex;
@@ -1964,15 +2091,6 @@
 
     .train-status-section {
         margin-top: 2em;
-    }
-
-    .train-status-heading {
-        justify-content: space-between;
-    }
-
-    #train-status-updated {
-        color: #69808e;
-        font-size: 0.8rem;
     }
 
     .train-status-section .network-tabs {
@@ -2050,8 +2168,7 @@
         color: #eef7fb;
     }
 
-    body.dark-mode .train-nearby-card p,
-    body.dark-mode #train-status-updated {
+    body.dark-mode .train-nearby-card p {
         color: #b7cbd4;
     }
 
@@ -2340,17 +2457,6 @@
 
 body.dark-mode .train-station-code {
     border-color: #fff;
-}
-
-.train-onemap-attribution {
-    display: block;
-    margin-top: 0.25rem;
-    font-size: 0.75rem;
-}
-
-.train-onemap-attribution a {
-    color: inherit;
-    text-decoration: underline;
 }
 
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {

@@ -15,7 +15,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Buszy">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#f5faff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0f222c" media="(prefers-color-scheme: dark)">
 
     <link rel="manifest" href="./manifest.json?v=20260912-1">
     <link rel="icon" href="./assets/logo.png" type="image/png">
@@ -37,7 +38,7 @@
     <!-- Page Specific Stylesheet -->
     <link rel="stylesheet" href="./css/style-buszy.css">
     <link rel="stylesheet" href="./css/main-page.css">
-    <link rel="stylesheet" href="./css/ios-safari.css?v=20261220-1">
+    <link rel="stylesheet" href="./css/ios-safari.css?v=20261220-2">
 
     <!-- Bus Service Tab Styling -->
     <style>
@@ -58,6 +59,8 @@
             var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
             var mode = isDark ? 'dark' : 'light';
             document.documentElement.style.colorScheme = mode;
+            document.documentElement.classList.toggle('dark-mode', isDark);
+            document.documentElement.classList.toggle('light-mode', !isDark);
             document.body.style.colorScheme = mode;
             var colorMeta = document.querySelector('meta[name="color-scheme"]');
             if (colorMeta) colorMeta.setAttribute('content', mode);
@@ -191,30 +194,6 @@
                                     <span>BUS</span>
                                 </button>
                             </div>
-                            <div class="category-tabs-container">
-                                <div class="category-tabs" id="category-tabs">
-                                    <button class="bus-service-tab" id="bus-service-tab"
-                                        style="display: none; background-color: #94d40b; color: #000;">
-                                        <i class="fa-kit fa-lta-bus"></i>&nbsp;
-                                        Bus Service
-                                    </button>
-                                    <button class="category-tab active" data-category="nearby">
-                                        <i class="fa-kit fa-lta-location"></i>&nbsp;
-                                        
-                                    </button>
-                                    <button class="category-tab" data-category="pinned">
-                                        <i class="fa-sharp fa-regular fa-thumbtack-angle"></i>&nbsp;
-                                        
-                                    </button>
-                                    <button class="category-tab" data-category="all">
-                                        <i class="fa-kit fa-lta-bus-stop"></i>&nbsp;
-                                        
-                                    </button>
-                                </div>
-                                <button class="scroll-indicator" id="scroll-indicator" aria-label="Scroll tabs">
-                                    <i class="fa-solid fa-chevron-right"></i>
-                                </button>
-                            </div>
                             <div id="did-you-mean" style="display:none;"></div>
                         </div>
                     </div>
@@ -256,10 +235,33 @@
 
     <section class="pinned" id="pinned">
         <div class="container">
-            <h2 class="list-section-heading" id="list-section-heading">
-                <i class="fa-kit fa-lta-location" aria-hidden="true"></i>
-                <span>Nearby</span>
-            </h2>
+            <div class="list-section-header">
+                <h2 class="list-section-heading" id="list-section-heading">
+                    <i class="fa-kit fa-lta-location" aria-hidden="true"></i>
+                    <span>Nearby</span>
+                </h2>
+                <div class="category-tabs-container">
+                    <div class="category-tabs" id="category-tabs" role="group" aria-label="Bus stop lists">
+                        <button class="bus-service-tab" id="bus-service-tab" type="button"
+                            style="display: none; background-color: #94d40b; color: #000;">
+                            <i class="fa-kit fa-lta-bus"></i>&nbsp;
+                            Bus Service
+                        </button>
+                        <button class="category-tab active" data-category="nearby" type="button" aria-label="Nearby bus stops" title="Nearby bus stops" aria-pressed="true">
+                            <i class="fa-kit fa-lta-location" aria-hidden="true"></i>
+                        </button>
+                        <button class="category-tab" data-category="pinned" type="button" aria-label="Pinned bus stops" title="Pinned bus stops" aria-pressed="false">
+                            <i class="fa-sharp fa-regular fa-thumbtack-angle" aria-hidden="true"></i>
+                        </button>
+                        <button class="category-tab" data-category="all" type="button" aria-label="All bus stops" title="All bus stops" aria-pressed="false">
+                            <i class="fa-kit fa-lta-bus-stop" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <button class="scroll-indicator" id="scroll-indicator" type="button" aria-label="Scroll tabs">
+                        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
             <!-- All Tab (Search all bus stops) -->
             <div id="all-content" class="tab-content">
                 <section class="about-me-summ clearfix" style="padding-bottom: 9em;">
@@ -302,7 +304,9 @@
             <!-- Nearby Tab -->
             <div id="nearby-content" class="tab-content active">
                 <section class="about-me-summ clearfix" style="padding-bottom: 9em;">
-
+                    <div class="nearby-location-tools">
+                        <p id="nearby-location-status" class="nearby-location-status" role="status" hidden></p>
+                    </div>
                     <div id="bus-stops"></div>
 
                 </section>
@@ -325,7 +329,6 @@
                 </div>
                 <p>
                     <span id="nearest-train-status">Allow location access to find the nearest MRT or LRT station.</span>
-                    <small class="train-onemap-attribution">Station locations by <a href="https://www.onemap.gov.sg/" target="_blank" rel="noopener noreferrer">OneMap</a></small>
                 </p>
                 <button class="train-locate-button" id="train-locate-button" type="button">
                     <i class="fa-regular fa-location-crosshairs" aria-hidden="true"></i>
@@ -336,7 +339,6 @@
             <section class="train-status-section" aria-labelledby="train-status-heading">
                 <div class="train-status-heading">
                     <h2 id="train-status-heading">Line Status</h2>
-                    <span id="train-status-updated"></span>
                 </div>
                 <div class="network-tabs" role="tablist" aria-label="Transit network">
                     <button class="network-tab active" id="rail-mrt-tab" type="button" role="tab"
@@ -350,32 +352,32 @@
                 </div>
                 <div class="network-panel active" id="rail-mrt-panel" role="tabpanel"
                     aria-labelledby="rail-mrt-tab" data-network-panel="mrt">
-                    <a class="custom-list-item" href="../rail-buddy/networks/nsl.html" data-train-line="NSL">
+                    <a class="custom-list-item" href="./networks/nsl.html" data-train-line="NSL">
                         <img src="../rail-buddy/assets/caplets/NSLCap.png" alt="NSL">
                         <span class="line-name">North-South Line</span>
                         <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
                     </a>
-                    <a class="custom-list-item" href="../rail-buddy/networks/ewl.html" data-train-line="EWL">
+                    <a class="custom-list-item" href="./networks/ewl.html" data-train-line="EWL">
                         <img src="../rail-buddy/assets/caplets/EWLCap.png" alt="EWL">
                         <span class="line-name">East-West Line</span>
                         <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
                     </a>
-                    <a class="custom-list-item" href="../rail-buddy/networks/nel.html" data-train-line="NEL">
+                    <a class="custom-list-item" href="./networks/nel.html" data-train-line="NEL">
                         <img src="../rail-buddy/assets/caplets/NELCap.png" alt="NEL">
                         <span class="line-name">North East Line</span>
                         <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
                     </a>
-                    <a class="custom-list-item" href="../rail-buddy/networks/ccl.html" data-train-line="CCL">
+                    <a class="custom-list-item" href="./networks/ccl.html" data-train-line="CCL">
                         <img src="../rail-buddy/assets/caplets/CCLCap.png" alt="CCL">
                         <span class="line-name">Circle Line</span>
                         <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
                     </a>
-                    <a class="custom-list-item" href="../rail-buddy/networks/dtl.html" data-train-line="DTL">
+                    <a class="custom-list-item" href="./networks/dtl.html" data-train-line="DTL">
                         <img src="../rail-buddy/assets/caplets/DTLCap.png" alt="DTL">
                         <span class="line-name">Downtown Line</span>
                         <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
                     </a>
-                    <a class="custom-list-item" href="../rail-buddy/networks/tel.html" data-train-line="TEL">
+                    <a class="custom-list-item" href="./networks/tel.html" data-train-line="TEL">
                         <img src="../rail-buddy/assets/caplets/TELCap.png" alt="TEL">
                         <span class="line-name">Thomson-East Coast Line</span>
                         <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
@@ -383,17 +385,17 @@
                 </div>
                 <div class="network-panel" id="rail-lrt-panel" role="tabpanel" aria-labelledby="rail-lrt-tab"
                     data-network-panel="lrt" hidden>
-                    <a class="custom-list-item" href="../rail-buddy/networks/bp.html" data-train-line="BPLRT">
+                    <a class="custom-list-item" href="./networks/bp.html" data-train-line="BPLRT">
                         <img src="../rail-buddy/assets/caplets/BPCap.png" alt="BPLRT">
                         <span class="line-name">Bukit Panjang LRT</span>
                         <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
                     </a>
-                    <a class="custom-list-item" href="../rail-buddy/networks/sk.html" data-train-line="SKLRT">
+                    <a class="custom-list-item" href="./networks/sk.html" data-train-line="SKLRT">
                         <img src="../rail-buddy/assets/caplets/SKCap.png" alt="SKLRT">
                         <span class="line-name">Sengkang LRT</span>
                         <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
                     </a>
-                    <a class="custom-list-item" href="../rail-buddy/networks/pg.html" data-train-line="PGLRT">
+                    <a class="custom-list-item" href="./networks/pg.html" data-train-line="PGLRT">
                         <img src="../rail-buddy/assets/caplets/PGCap.png" alt="PGLRT">
                         <span class="line-name">Punggol LRT</span>
                         <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
@@ -694,7 +696,7 @@
             // Update button and did-you-mean on input change
             searchInput.addEventListener('input', () => {
                 const val = searchInput.value;
-                const otherCategoryTabs = document.querySelectorAll('.category-tab:not(.bus-service-tab)');
+                const otherCategoryTabs = document.querySelectorAll('#category-tabs .category-tab');
                 
                 if (!isServiceNumber(val)) {
                     busServiceTab.style.display = 'none';
@@ -720,7 +722,10 @@
                 
                 // Make Bus Service tab active
                 const tabContents = document.querySelectorAll('.tab-content');
-                otherCategoryTabs.forEach(t => t.classList.remove('active'));
+                otherCategoryTabs.forEach(t => {
+                    t.classList.remove('active');
+                    t.setAttribute('aria-pressed', 'false');
+                });
                 tabContents.forEach(content => content.classList.remove('active'));
                 busServiceTab.classList.add('active');
             });
@@ -776,7 +781,7 @@
         }
 
         // Category tab switching functionality
-        const categoryTabs = document.querySelectorAll('.category-tab:not(.bus-service-tab)');
+        const categoryTabs = document.querySelectorAll('#category-tabs .category-tab');
         const tabContents = document.querySelectorAll('.tab-content');
 
         categoryTabs.forEach(tab => {
@@ -790,13 +795,17 @@
                 const sectionHeading = document.getElementById('list-section-heading');
 
                 // Remove active class from all tabs and contents
-                categoryTabs.forEach(t => t.classList.remove('active'));
+                categoryTabs.forEach(t => {
+                    t.classList.remove('active');
+                    t.setAttribute('aria-pressed', 'false');
+                });
                 const busServiceTab = document.getElementById('bus-service-tab');
                 if (busServiceTab) busServiceTab.classList.remove('active');
                 tabContents.forEach(content => content.classList.remove('active'));
 
                 // Add active class to clicked tab and corresponding content
                 tab.classList.add('active');
+                tab.setAttribute('aria-pressed', 'true');
                 const contentElement = document.getElementById(category + '-content');
                 if (contentElement) {
                     contentElement.classList.add('active');
@@ -820,11 +829,6 @@
                 const paginationButtons = document.querySelector('.pagination-buttons');
                 if (paginationButtons) {
                     paginationButtons.style.display = category === 'all' ? 'flex' : 'none';
-                }
-
-                // Auto-refresh nearby bus stops when nearby tab is clicked
-                if (category === 'nearby' && typeof refreshNearbyBusStops === 'function') {
-                    refreshNearbyBusStops();
                 }
 
                 const listSection = document.getElementById('pinned');

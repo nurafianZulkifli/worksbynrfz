@@ -42,7 +42,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     let currentDisplayList = []; // Track the current list being displayed (full or filtered)
     let currentPage = 1;
     let totalPages = 1;
-    const arrivalsSummaryCache = new Map();
 
     function getLoadIcon(load, type) {
         if (window.SharedArrivals && typeof window.SharedArrivals.getLoadIcon === 'function') {
@@ -135,20 +134,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>
             `;
         }
-        return arrivals.map(a => `
-            <div class="busNo-card d-flex justify-content-between">
-                <span class="arrival-svc-no">${a.serviceNo}</span>
-                <span class="bus-time">${formatArrivalTimeStyled(a.eta)}</span>
-                <span style="display: flex; align-items: center; gap: 0.3rem;">${getLoadIcon(a.load, a.type)}</span>
-            </div>
-        `).join('');
+        return arrivals.map(a => window.SharedArrivals.renderServiceSummaryRow(a, formatArrivalTimeStyled, getLoadIcon)).join('');
     }
 
     async function getArrivalSummaryForStop(busStopCode) {
-        if (arrivalsSummaryCache.has(busStopCode)) {
-            return arrivalsSummaryCache.get(busStopCode);
-        }
-
         try {
             let data;
             if (window.SharedArrivals && typeof window.SharedArrivals.fetchArrivals === 'function') {
@@ -161,28 +150,42 @@ document.addEventListener('DOMContentLoaded', async () => {
                 data = await response.json();
             }
 
-            const arrivals = [];
-            (data.Services || []).forEach((service) => {
-                if (service.NextBus?.EstimatedArrival) {
-                    arrivals.push({
-                        serviceNo: service.ServiceNo,
-                        eta: service.NextBus.EstimatedArrival,
-                        load: service.NextBus.Load,
-                        type: service.NextBus.Type
-                    });
-                }
-            });
+            const arrivals = window.SharedArrivals.getServiceSummaryArrivals(data);
 
             const sortByArrival = localStorage.getItem('sortByArrival') !== 'disabled';
             if (sortByArrival) arrivals.sort((a, b) => new Date(a.eta) - new Date(b.eta));
-            arrivalsSummaryCache.set(busStopCode, arrivals);
             return arrivals;
         } catch (error) {
             console.warn('[abs.js] Failed to load arrival summary:', error);
-            arrivalsSummaryCache.set(busStopCode, []);
             return [];
         }
     }
+
+    let refreshIntervalId = null;
+    function startArrivalRefresh() {
+        if (refreshIntervalId !== null) clearInterval(refreshIntervalId);
+        const refreshSeconds = parseFloat(localStorage.getItem('refreshInterval') || '2');
+        refreshIntervalId = setInterval(() => {
+            document.querySelectorAll('#all-content .bus-stop-options-collapse.show .bus-stop-arrivals-summary').forEach(summaryEl => {
+                const collapse = summaryEl.closest('.bus-stop-options-collapse');
+                const code = collapse?.parentElement?.querySelector('.bus-stop-code-text')?.textContent;
+                if (!code) return;
+                getArrivalSummaryForStop(code).then(arrivals => {
+                    if (!collapse.classList.contains('show')) return;
+                    summaryEl.innerHTML = renderArrivalSummary(arrivals);
+                    collapse.style.maxHeight = collapse.scrollHeight + 'px';
+                });
+            });
+        }, refreshSeconds * 1000);
+    }
+
+    window.addEventListener('refreshIntervalChanged', startArrivalRefresh);
+    window.addEventListener('storage', event => {
+        if (event.key === 'refreshInterval') startArrivalRefresh();
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') startArrivalRefresh();
+    });
 
     // Function to fetch all bus stops in batches
     async function fetchAllBusStops() {
@@ -539,6 +542,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     
     displayBusStops(currentDisplayList, currentPage);
+    startArrivalRefresh();
 
     // Pagination
     prevButton.addEventListener('click', (e) => {
@@ -615,7 +619,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             sessionStorage.removeItem('absBusPage');
 
             // Re-enable all category tabs
-            const otherCategoryTabs = document.querySelectorAll('.category-tab:not(.bus-service-tab)');
+            const otherCategoryTabs = document.querySelectorAll('#category-tabs .category-tab');
             otherCategoryTabs.forEach(tab => {
                 tab.disabled = false;
                 tab.style.opacity = '';

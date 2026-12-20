@@ -1,28 +1,69 @@
+// Keep browser chrome in sync, including pages with their own theme script.
+(function () {
+    var darkPreference = window.matchMedia('(prefers-color-scheme: dark)');
+    var preferenceKey = 'theme-preference';
+
+    function syncBrowserTheme() {
+        var preference = localStorage.getItem(preferenceKey) || 'system';
+        var dark = preference === 'dark' || (preference === 'system' && darkPreference.matches);
+        document.documentElement.classList.toggle('dark-mode', dark);
+        document.documentElement.classList.toggle('light-mode', !dark);
+        document.body.classList.toggle('dark-mode', dark);
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        document.body.style.colorScheme = dark ? 'dark' : 'light';
+
+        var colorScheme = document.querySelector('meta[name="color-scheme"]');
+        if (colorScheme) colorScheme.setAttribute('content', dark ? 'dark' : 'light');
+
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
+            meta.removeAttribute('media');
+            meta.setAttribute('content', dark ? '#0f222c' : '#f5faff');
+        });
+    }
+
+    syncBrowserTheme();
+    document.addEventListener('DOMContentLoaded', syncBrowserTheme);
+    darkPreference.addEventListener('change', syncBrowserTheme);
+    window.addEventListener('storage', function (event) {
+        if (event.key === preferenceKey) syncBrowserTheme();
+    });
+    window.addEventListener('buszythemechange', syncBrowserTheme);
+    new MutationObserver(syncBrowserTheme).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+})();
+
 // Keep the shared Buszy navigation aligned with the selected transport mode.
 (function () {
     var modeKey = 'buszy-transport-mode';
-    var isRailTimingsPage = window.location.pathname.endsWith('/train-timings.html');
+    var isRailTimingsPage = window.location.pathname.endsWith('/train-timings.html')
+        || (document.body && document.body.dataset && document.body.dataset.railbuszySection === 'rail');
     var mode = isRailTimingsPage || localStorage.getItem(modeKey) === 'rail' ? 'rail' : 'bus';
-    var railTimingsHref = './train-timings.html';
-    var busTimingsHref = './first-last.html';
+    var navPrefix = window.location.pathname.includes('/networks/') ? '../' : './';
+    var railTimingsHref = navPrefix + 'train-timings.html';
+    var busTimingsHref = navPrefix + 'first-last.html';
+    var isMainPage = /(?:^|\/)railbuszy(?:\/(?:index\.html)?)?$/.test(window.location.pathname);
     if (isRailTimingsPage) localStorage.setItem(modeKey, mode);
 
-    var toast = document.createElement('div');
-    toast.className = 'transport-toast';
-    toast.setAttribute('role', 'status');
-    toast.setAttribute('aria-live', 'polite');
-    toast.setAttribute('aria-atomic', 'true');
-    toast.innerHTML = '<span data-toast-icon="rail" aria-hidden="true"><i class="fa-kit fa-lta-map"></i></span>'
-        + '<span data-toast-icon="bus" aria-hidden="true"><i class="fa-kit fa-lta-bus"></i></span>'
-        + '<span data-toast-text></span>';
-    var toastText = toast.querySelector('[data-toast-text]');
+    var toast = null;
+    var toastText;
     var toastTimer;
-    document.body.appendChild(toast);
-    if (window.FontAwesome && window.FontAwesome.dom && typeof window.FontAwesome.dom.i2svg === 'function') {
-        window.FontAwesome.dom.i2svg({ node: toast });
+    if (isMainPage) {
+        toast = document.createElement('div');
+        toast.className = 'transport-toast';
+        toast.setAttribute('role', 'status');
+        toast.setAttribute('aria-live', 'polite');
+        toast.setAttribute('aria-atomic', 'true');
+        toast.innerHTML = '<span data-toast-icon="rail" aria-hidden="true"><i class="fa-kit fa-lta-map"></i></span>'
+            + '<span data-toast-icon="bus" aria-hidden="true"><i class="fa-kit fa-lta-bus"></i></span>'
+            + '<span data-toast-text></span>';
+        toastText = toast.querySelector('[data-toast-text]');
+        document.body.appendChild(toast);
+        if (window.FontAwesome && window.FontAwesome.dom && typeof window.FontAwesome.dom.i2svg === 'function') {
+            window.FontAwesome.dom.i2svg({ node: toast });
+        }
     }
 
     function showTransportToast(selectedMode) {
+        if (!toast) return;
         var isRail = selectedMode === 'rail';
         toast.dataset.mode = isRail ? 'rail' : 'bus';
         toastText.textContent = isRail ? 'MRT/LRT mode' : 'Bus mode';
@@ -51,8 +92,7 @@
         showTransportToast(mode);
     });
 
-    var page = window.location.pathname.split('/').pop();
-    if (page === 'index.html' || page === '' || page === 'menu.html') {
+    if (isMainPage) {
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', function () {
                 showTransportToast(mode);

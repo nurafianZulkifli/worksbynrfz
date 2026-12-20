@@ -1,5 +1,7 @@
 (function(window){
     // Shared helper functions for bus arrival API processing (extracted from art.js)
+    const arrivalRequests = new Map();
+    let latestArrivalServerTime = null;
 
     function getBasePath() {
         if (window.PWAConfig && window.PWAConfig.basePath) return window.PWAConfig.basePath;
@@ -9,21 +11,28 @@
         return '/';
     }
 
-    async function fetchArrivals(busStopCode) {
+    function synchronizeArrivalTime(data) {
+        if (!data?.serverTime) return;
+        const serverTime = new Date(data.serverTime).getTime();
+        if (!Number.isFinite(serverTime) || (latestArrivalServerTime !== null && serverTime < latestArrivalServerTime)) return;
+        latestArrivalServerTime = serverTime;
+        window.__timeOffset = serverTime - Date.now();
+    }
+
+    function fetchArrivals(busStopCode) {
+        const key = String(busStopCode);
+        if (arrivalRequests.has(key)) return arrivalRequests.get(key);
         const url = new URL('https://bat-lta-9eb7bbf231a2.herokuapp.com/bus-arrivals');
         url.searchParams.append('BusStopCode', busStopCode);
-        const resp = await fetch(url.toString());
-        if (!resp.ok) throw new Error('Failed to fetch arrivals: ' + resp.status);
-        const data = await resp.json();
-        
-        // Store server time offset for clock synchronization
-        if (data.serverTime) {
-            const serverTime = new Date(data.serverTime);
-            const clientTime = new Date();
-            window.__timeOffset = serverTime - clientTime;
-        }
-        
-        return data;
+        const request = (async () => {
+            const resp = await fetch(url.toString());
+            if (!resp.ok) throw new Error('Failed to fetch arrivals: ' + resp.status);
+            const data = await resp.json();
+            synchronizeArrivalTime(data);
+            return data;
+        })().finally(() => arrivalRequests.delete(key));
+        arrivalRequests.set(key, request);
+        return request;
     }
 
     function getSynchronizedNow() {
@@ -44,6 +53,35 @@
             }
         });
         return destinationCodeMap;
+    }
+
+    function getServiceSummaryArrivals(data) {
+        const arrivals = [];
+        (data?.Services || []).forEach(service => {
+            const timings = [service.NextBus, service.NextBus2, service.NextBus3]
+                .filter(bus => bus?.EstimatedArrival)
+                .map(bus => ({ eta: bus.EstimatedArrival, load: bus.Load, type: bus.Type }));
+            if (timings.length) {
+                arrivals.push({ serviceNo: service.ServiceNo, ...timings[0], next: timings[1] || null });
+            }
+        });
+        return arrivals;
+    }
+
+    function renderServiceSummaryRow(arrival, formatTime, getLoadIcon, hideable = false) {
+        function timing(bus, next = false) {
+            return `<span class="arrival-timing${next ? ' arrival-timing-next' : ''}"${next ? ' role="group" aria-label="Next bus"' : ''}>
+                <span class="bus-time">${formatTime(bus.eta)}</span>
+                <span class="arrival-fleet">${getLoadIcon(bus.load, bus.type)}</span>
+            </span>`;
+        }
+        const badge = hideable
+            ? `<span class="arrival-svc-no arrival-svc-toggle" data-svc="${arrival.serviceNo}" title="Tap to hide">${arrival.serviceNo}</span>`
+            : `<span class="arrival-svc-no">${arrival.serviceNo}</span>`;
+        return `<div class="busNo-card d-flex justify-content-between">
+            ${badge}
+            <span class="arrival-timings">${timing(arrival)}${arrival.next ? timing(arrival.next, true) : ''}</span>
+        </div>`;
     }
 
     function getLoadIcon(load, type) {
@@ -150,7 +188,10 @@
     window.SharedArrivals = {
         getBasePath,
         fetchArrivals,
+        synchronizeArrivalTime,
         getDestinationMapFromArrivals,
+        getServiceSummaryArrivals,
+        renderServiceSummaryRow,
         getLoadIcon,
         formatArrivalTimeOrArr,
         getBusStops,

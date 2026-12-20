@@ -40,12 +40,21 @@ const STATIC_ASSETS = [
   APP_PATH,
   APP_PATH + 'index.html',
   APP_PATH + 'where-am-i.html',
+  APP_PATH + 'menu.html',
+  APP_PATH + 'ann.html',
+  APP_PATH + 'train-timings.html',
+  ...['history.html', 'statistics.html', 'our-networks.html', 'system-map.html', 'rail-announcements.html', 'rail-first-last.html',
+    'networks/bp.html', 'networks/ccl.html', 'networks/dtl.html', 'networks/ewl.html', 'networks/nel.html',
+    'networks/nsl.html', 'networks/pg.html', 'networks/sk.html', 'networks/tel.html'].map(path => APP_PATH + path),
+  ...['delays.json', 'overall.json', 'smrt-ft-lt.json'].map(path => APP_PATH + 'json/' + path),
+  ...['bp.json', 'ccl.json', 'dtl.json', 'ewl.json', 'nel.json', 'nsl.json', 'pg.json', 'sk.json', 'tel.json',
+    'sbs-transit-ft-lt.json', 'smrt-station-codes.json'].map(path => APP_PATH + 'json/' + path),
   
   // Buszy styles
   APP_PATH + 'css/style-buszy.css',
   APP_PATH + 'css/main-page.css',
   APP_PATH + 'css/where-am-i.css',
-  APP_PATH + 'css/ios-safari.css?v=20261220-1',
+  APP_PATH + 'css/ios-safari.css?v=20261220-2',
   
   // Buszy scripts
   APP_PATH + 'js/buszy-main.js',
@@ -73,6 +82,17 @@ const STATIC_ASSETS = [
   APP_PATH + 'js/ann-indicator.js',
   APP_PATH + 'js/alerts-indicator.js',
   APP_PATH + 'buszy-subp.js',
+
+  // RailBuddy content shared by the ported pages
+  ...['style-tdt.css', 'history.css', 'stats.css', 'our-networks.css', 'sys-map.css', 'ann.css', 'fl-train.css',
+    'networks/bp.css', 'networks/ccl.css', 'networks/dtl.css', 'networks/ewl.css', 'networks/nel.css',
+    'networks/nsl.css', 'networks/pg.css', 'networks/sk.css', 'networks/tel.css'].map(path => buildPath('rail-buddy/css/' + path)),
+  ...['hist.js', 'delays-bar-chart.js', 'mrt-mkbf-line-chart.js', 'lrt-mkbf-line-chart.js', 'sysMap.js',
+    'ann.js', 'ann-indicator.js', 'ft-lt.js', 'haptic.js', 'menu.js', 'pull-to-refresh.js'].map(path => buildPath('rail-buddy/js/' + path)),
+  buildPath('rail-buddy/tdt-subp.js'),
+  buildPath('rail-buddy/assets/chimes/chimes.js'),
+  ...['bp.png', 'ccl.png', 'dtl.png', 'ewl.png', 'nel.png', 'nsl.png', 'pg.png', 'sk.png', 'tel.png'].map(path => buildPath('rail-buddy/assets/networks/' + path)),
+  ...['system-map-lta.png', 'system-map-lta-dark.png', 'system-map-lta.pdf', 'system-map-lta-dark.pdf'].map(path => buildPath('rail-buddy/assets/' + path)),
   
   // Shared utilities
   buildPath('js/utils.js'),
@@ -84,6 +104,8 @@ const STATIC_ASSETS = [
   buildPath('js/default-assets/active.js'),
   buildPath('js/isotope.pkgd.min.js'),
   buildPath('js/dstabs.js'),
+  buildPath('js/announcements.js'),
+  buildPath('announcements.json'),
   
   // Shared CSS
   buildPath('css/style.css'),
@@ -104,7 +126,9 @@ const STATIC_ASSETS = [
   APP_PATH + 'assets/logo.png',
   APP_PATH + 'assets/bus-icon.png',
   APP_PATH + 'assets/icon-192.png',
-  APP_PATH + 'assets/icon-512.png'
+  APP_PATH + 'assets/icon-512.png',
+  ...['BPCap.png', 'CCLCap.png', 'DTLCap.png', 'EWLCap.png', 'NELCap.png', 'NSLCap.png', 'PGCap.png',
+    'SKCap.png', 'TELCap.png'].map(path => APP_PATH + 'assets/caplets/' + path)
 ];
 
 // Install: cache Buszy assets

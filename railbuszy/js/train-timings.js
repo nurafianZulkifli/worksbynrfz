@@ -327,7 +327,7 @@
     if (!selected) return;
     const now = sgNow();
     const minutesFormat = timeFormat() === 'mins';
-    $('flLink').href = '../rail-buddy/first-last.html?station=' + encodeURIComponent(selected.name);
+    $('flLink').href = 'rail-first-last.html?station=' + encodeURIComponent(selected.name);
     $('stationSubtitle').textContent = 'Scheduled departures (timetable, not live)';
     const dirs = nextTrains(selected, now);
     renderBanner([...new Set(dirs.map(d => LINE_PREFIX_MAP[d.prefix]).filter(Boolean))]);

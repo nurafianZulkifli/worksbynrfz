@@ -203,8 +203,21 @@
   }
 
   .menu-site-link {
-      margin-top: 2em;
-      margin-bottom: 0;
+      margin-top: 0;
+      margin-bottom: 2em;
+  }
+
+  .rail-ann-indicator-dot {
+      display: none;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ff6b35;
+      flex-shrink: 0;
+  }
+
+  .rail-ann-indicator-dot.show {
+      display: inline-block;
   }
 
   .other-apps-card {

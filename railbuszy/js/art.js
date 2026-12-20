@@ -226,6 +226,9 @@ async function refreshActiveMapMarkers() {
         const response = await fetch(url);
         if (!response.ok) return;
         const data = await response.json();
+        if (window.SharedArrivals && typeof window.SharedArrivals.synchronizeArrivalTime === 'function') {
+            window.SharedArrivals.synchronizeArrivalTime(data);
+        }
 
         const activeService = data.Services?.find(s =>
             s.ServiceNo === activeMapServiceNo &&
@@ -751,12 +754,6 @@ async function fetchBusArrivals() {
             return;
         }
 
-        // Use synchronized time for accurate calculations across all devices
-        // This ensures consistent timings between PC, mobile, and other devices
-        const now = (window.SharedArrivals && typeof window.SharedArrivals.getSynchronizedNow === 'function')
-            ? window.SharedArrivals.getSynchronizedNow()
-            : (data.serverTime ? new Date(data.serverTime) : new Date());
-
         // Connection restored — remove offline banner if visible
         hideOfflineBanner();
 
@@ -824,6 +821,10 @@ async function fetchBusArrivals() {
             // Finally return the code itself if not found
             return destinationCode;
         }
+
+        const now = (window.SharedArrivals && typeof window.SharedArrivals.getSynchronizedNow === 'function')
+            ? window.SharedArrivals.getSynchronizedNow()
+            : (data.serverTime ? new Date(data.serverTime) : new Date());
 
         // Sort services by soOutfit NextBus arrival if setting is enabled
         const sortByArrival = localStorage.getItem('sortByArrival') !== 'disabled';

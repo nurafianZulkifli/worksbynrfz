@@ -16,7 +16,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     let longPressItem = null;
     let justFinishedDragging = false;
     let dragModeActive = false;
-    const arrivalsSummaryCache = new Map();
 
     function getLoadIcon(load, type) {
         if (window.SharedArrivals && typeof window.SharedArrivals.getLoadIcon === 'function') {
@@ -114,13 +113,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const visible = arrivals.filter(a => !hiddenServices.includes(a.serviceNo));
         const hiddenCount = hiddenServices.filter(s => arrivals.some(a => a.serviceNo === s)).length;
         const rows = visible.length
-            ? visible.map(a => `
-                <div class="busNo-card d-flex justify-content-between">
-                    <span class="arrival-svc-no arrival-svc-toggle" data-svc="${a.serviceNo}" title="Tap to hide">${a.serviceNo}</span>
-                    <span class="bus-time">${formatArrivalTimeStyled(a.eta)}</span>
-                    <span style="display: flex; align-items: center; gap: 0.3rem;">${getLoadIcon(a.load, a.type)}</span>
-                </div>
-            `).join('')
+            ? visible.map(a => window.SharedArrivals.renderServiceSummaryRow(a, formatArrivalTimeStyled, getLoadIcon, true)).join('')
             : `<div class="busNo-card"><span class="arrival-all-hidden">All hidden</span></div>`;
         return rows;
     }
@@ -175,10 +168,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
     async function getArrivalSummaryForStop(busStopCode) {
-        if (arrivalsSummaryCache.has(busStopCode)) {
-            return arrivalsSummaryCache.get(busStopCode);
-        }
-
         try {
             let data;
             if (window.SharedArrivals && typeof window.SharedArrivals.fetchArrivals === 'function') {
@@ -191,28 +180,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                 data = await response.json();
             }
 
-            const arrivals = [];
-            (data.Services || []).forEach((service) => {
-                if (service.NextBus?.EstimatedArrival) {
-                    arrivals.push({
-                        serviceNo: service.ServiceNo || service.ServiceNo,
-                        eta: service.NextBus.EstimatedArrival,
-                        load: service.NextBus.Load,
-                        type: service.NextBus.Type
-                    });
-                }
-            });
+            const arrivals = window.SharedArrivals.getServiceSummaryArrivals(data);
 
             arrivals.sort((a, b) => new Date(a.eta) - new Date(b.eta));
             const sortByArrival = localStorage.getItem('sortByArrival') !== 'disabled';
             if (sortByArrival) {
                 arrivals.sort((a, b) => new Date(a.eta) - new Date(b.eta));
             }
-            arrivalsSummaryCache.set(busStopCode, arrivals);
             return arrivals;
         } catch (error) {
             console.warn('[pinned.js] Failed to load arrival summary:', error);
-            arrivalsSummaryCache.set(busStopCode, []);
             return [];
         }
     }
@@ -1088,7 +1065,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Start new interval - refresh only the arrival summaries in open sections
         refreshIntervalId = setInterval(() => {
             // Only refresh visible arrival summary cards
-            document.querySelectorAll('.bus-stop-arrivals-summary.card-content-art').forEach((summaryEl) => {
+            document.querySelectorAll('#bookmarks-container .bus-stop-arrivals-summary.card-content-art').forEach((summaryEl) => {
                 const busStopCode = summaryEl.closest('.bus-stop-options-collapse')?.parentElement?.querySelector('.bus-stop-code-text')?.textContent;
                 if (busStopCode && summaryEl.parentElement.parentElement.classList.contains('show')) {
                     getArrivalSummaryForStop(busStopCode).then((arrivals) => {

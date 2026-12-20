@@ -1,6 +1,7 @@
 // Renders shared announcements from /announcements.json, filtered by app audience.
 (function () {
-    const audience = location.pathname.includes('/buszy/') ? 'buszy' : 'rail-buddy';
+    const audience = document.body && document.body.dataset.announcementAudience
+        || (location.pathname.includes('/buszy/') || location.pathname.includes('/railbuszy/') ? 'buszy' : 'rail-buddy');
     const jsonUrl = new URL('../announcements.json', document.currentScript.src).href;
 
     const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({

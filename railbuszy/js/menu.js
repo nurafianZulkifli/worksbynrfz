@@ -34,3 +34,18 @@
             sessionStorage.setItem('detectAppsOnLoad', 'true');
         });
     });
+
+    function updateRailAnnouncementIndicator() {
+        var dot = document.querySelector('.rail-ann-indicator-dot');
+        if (!dot) return;
+        var flag = localStorage.getItem('railbuddy_has_unread');
+        var state = JSON.parse(localStorage.getItem('railbuddy_ann_state') || '{}');
+        dot.classList.toggle('show', flag === null ? Object.keys(state).length === 0 : flag === 'true');
+    }
+
+    document.addEventListener('DOMContentLoaded', updateRailAnnouncementIndicator);
+    window.addEventListener('storage', function (event) {
+        if (event.key === 'railbuddy_has_unread' || event.key === 'railbuddy_ann_state' || event.key === null) {
+            updateRailAnnouncementIndicator();
+        }
+    });

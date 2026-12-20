@@ -8,6 +8,7 @@
   const BUS_STOPS_CACHE_KEY = 'allBusStops';
   const BUS_STOPS_PRELOADED_KEY = 'busStopsPreloaded';
   const BUS_STOPS_API_URL = 'https://bat-lta-9eb7bbf231a2.herokuapp.com/bus-stops';
+  let preloadPromise = null;
 
   /**
    * Check if bus stops have been preloaded
@@ -21,8 +22,7 @@
    */
   function isBusStopsCached() {
     try {
-      const cached = localStorage.getItem(BUS_STOPS_CACHE_KEY);
-      return cached && JSON.parse(cached).value && JSON.parse(cached).value.length > 0;
+      return getCachedBusStopsCount() > 0;
     } catch (e) {
       return false;
     }
@@ -49,7 +49,13 @@
   /**
    * Preload all bus stops immediately (same as settings re-fetch button)
    */
-  async function preloadAllBusStops() {
+  function preloadAllBusStops() {
+    if (preloadPromise) return preloadPromise;
+    preloadPromise = fetchAllBusStops().finally(() => { preloadPromise = null; });
+    return preloadPromise;
+  }
+
+  async function fetchAllBusStops() {
     console.log('[Bus Stops Preloader] Starting immediate preload of ALL bus stops...');
     
     try {

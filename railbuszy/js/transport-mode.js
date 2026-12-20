@@ -3,7 +3,6 @@
     const busContent = document.getElementById('pinned');
     const trainContent = document.getElementById('train-content');
     const categoryTabsContainer = document.querySelector('.category-tabs-container');
-    const trainStatusUpdated = document.getElementById('train-status-updated');
     const trainLocateButton = document.getElementById('train-locate-button');
     const nearestTrainName = document.getElementById('nearest-train-name');
     const nearestTrainCode = document.getElementById('nearest-train-code');
@@ -127,7 +126,6 @@
     }
 
     async function loadTrainStatus() {
-        if (!trainStatusUpdated) return;
         try {
             const response = await fetch(`${apiServer}/train-service-alerts`);
             if (!response.ok) throw new Error(`Train status request failed: ${response.status}`);
@@ -148,9 +146,7 @@
                 icon.style.background = '#e53935';
                 icon.innerHTML = '<i class="fa-regular fa-triangle-exclamation"></i>';
             });
-            trainStatusUpdated.textContent = `Updated ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
         } catch (error) {
-            trainStatusUpdated.textContent = 'Live status unavailable';
             console.warn('[RailBuszy] Train service status unavailable:', error);
         }
     }

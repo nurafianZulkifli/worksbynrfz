@@ -112,7 +112,7 @@ const mkbfDataMrt = [
   }
 ];
 
-function renderMkbfLineChart() {
+function renderMrtMkbfLineChart() {
   const months = mkbfDataMrt[0].data.map(d => d.month);
   const datasets = mkbfDataMrt.map(line => ({
     label: line.line,
@@ -200,9 +200,9 @@ function renderMkbfLineChart() {
   if (typeof Chart === 'undefined') {
     const script = document.createElement('script');
     script.src = 'https://cdn.jsdelivr.net/npm/chart.js';
-    script.onload = renderMkbfLineChart;
+    script.onload = renderMrtMkbfLineChart;
     document.head.appendChild(script);
   } else {
-    renderMkbfLineChart();
+    renderMrtMkbfLineChart();
   }
 })();

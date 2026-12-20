@@ -300,34 +300,54 @@ function calculateDistance(lat1, lon1, lat2, lon2) {
     Math.cos(lat2 * (Math.PI / 180)) *
     Math.sin(dLon / 2) *
     Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
   return R * c; // Distance in kilometers
 }
 
 // Define the /nearby-bus-stops route (uses cached bus stops)
 app.get('/nearby-bus-stops', async (req, res) => {
   try {
-    const { latitude, longitude, radius = 2 } = req.query;
+    const { latitude, longitude, radius = 2, limit = 4 } = req.query;
 
-    if (!latitude || !longitude) {
+    if (latitude === undefined || longitude === undefined) {
       return res.status(400).send('Latitude and Longitude are required');
+    }
+    const userLatitude = Number(latitude);
+    const userLongitude = Number(longitude);
+    const searchRadius = Number(radius);
+    const resultLimit = Number(limit);
+    if (typeof latitude !== 'string' || !latitude.trim() || typeof longitude !== 'string' || !longitude.trim()
+      || !Number.isFinite(userLatitude) || !Number.isFinite(userLongitude)
+      || userLatitude < -90 || userLatitude > 90 || userLongitude < -180 || userLongitude > 180) {
+      return res.status(400).send('Latitude and Longitude must be valid coordinates');
+    }
+    if (typeof radius !== 'string' && typeof radius !== 'number' || !String(radius).trim()
+      || !Number.isFinite(searchRadius) || searchRadius <= 0 || searchRadius > 50) {
+      return res.status(400).send('Radius must be between 0 and 50 km');
+    }
+    if (typeof limit !== 'string' && typeof limit !== 'number' || !String(limit).trim()
+      || !Number.isInteger(resultLimit) || resultLimit < 1 || resultLimit > 20) {
+      return res.status(400).send('Limit must be an integer between 1 and 20');
     }
 
     const busStops = await getAllBusStops();
 
     const nearbyBusStops = busStops
+      .filter(busStop => busStop.BusStopCode && busStop.Latitude !== null && busStop.Longitude !== null
+        && busStop.Latitude !== '' && busStop.Longitude !== '' && Number.isFinite(Number(busStop.Latitude))
+        && Number.isFinite(Number(busStop.Longitude)))
       .map((busStop) => {
         const distance = calculateDistance(
-          parseFloat(latitude),
-          parseFloat(longitude),
-          busStop.Latitude,
-          busStop.Longitude
+          userLatitude,
+          userLongitude,
+          Number(busStop.Latitude),
+          Number(busStop.Longitude)
         );
         return { ...busStop, distance };
       })
-      .filter((busStop) => busStop.distance <= parseFloat(radius))
-      .sort((a, b) => a.distance - b.distance)
-      .slice(0, 4);
+      .filter((busStop) => busStop.distance <= searchRadius)
+      .sort((a, b) => a.distance - b.distance || String(a.BusStopCode).localeCompare(String(b.BusStopCode)))
+      .slice(0, resultLimit);
 
     // Nearby results change as user moves, but stops themselves are static
     res.set('Cache-Control', 'public, max-age=60');

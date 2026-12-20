@@ -38,8 +38,8 @@ document.addEventListener('DOMContentLoaded', () => {
     mapLink.addEventListener('click', function(e) {
       e.preventDefault();
       const isDarkMode = document.body.classList.contains('dark-mode');
-      const lightHref = 'assets/system-map-lta.pdf';
-      const darkHref = 'assets/system-map-lta-dark.pdf';
+      const lightHref = mapLink.getAttribute('data-light-href') || 'assets/system-map-lta.pdf';
+      const darkHref = mapLink.getAttribute('data-dark-href') || 'assets/system-map-lta-dark.pdf';
       const href = isDarkMode ? darkHref : lightHref;
       window.open(href, '_blank');
     });
