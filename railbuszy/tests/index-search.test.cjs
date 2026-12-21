@@ -47,6 +47,7 @@ test('the search close button is tappable and restores the mobile scroll positio
                 && view.querySelector('.container').getAnimations().every(animation => animation.playState === 'finished');
         });
         assert.equal(await page.$eval('#inline-search-input', input => input === document.activeElement), true);
+        assert.equal(await page.$eval('#inline-search-results', results => getComputedStyle(results).scrollbarWidth), 'none');
 
         const close = await page.$('.inline-search-exit');
         const bounds = await close.boundingBox();
@@ -56,6 +57,11 @@ test('the search close button is tappable and restores the mobile scroll positio
         if (viewport.isMobile) {
             assert.ok(bounds.width >= 44 && bounds.height >= 44);
             assert.equal(await page.$eval('#home-scroll', scroller => scroller.scrollTop), 0);
+            assert.equal(await page.$eval('#inline-search-view', view => getComputedStyle(view).overflowY), 'hidden');
+            assert.equal(await page.$eval('#inline-search-view > .container', panel => getComputedStyle(panel).scrollbarWidth), 'none');
+            const expectedRight = 12;
+            assert.ok(Math.abs(bounds.x + bounds.width - (viewport.width - expectedRight)) <= 2,
+                `close button right edge at ${viewport.width}px: ${bounds.x + bounds.width}`);
         }
         assert.equal(await page.evaluate((x, y) => {
             const button = document.querySelector('.inline-search-exit');

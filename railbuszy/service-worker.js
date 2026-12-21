@@ -10,7 +10,7 @@ const BASE_PATH = new URL('../', self.registration.scope).pathname;
 
 // Default cache version (fallback if version.json is unavailable)
 let CACHE_VERSION = 'v6.0.6';
-let CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-17`;
+let CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-18`;
 
 // Fetch version from version.json
 async function loadCacheVersion() {
@@ -21,7 +21,7 @@ async function loadCacheVersion() {
       const data = await response.json();
       const version = data.buszy || '4.5.2';
       CACHE_VERSION = `v${version}`;
-      CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-17`;
+      CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-18`;
       console.log('[Buszy SW] Cache version loaded:', CACHE_VERSION);
     }
   } catch (error) {
@@ -61,6 +61,7 @@ const STATIC_ASSETS = [
   APP_PATH + 'css/main-page.css?v=20261220-8',
   APP_PATH + 'css/main-page.css?v=20261221-2',
   APP_PATH + 'css/main-page.css?v=20261221-3',
+  APP_PATH + 'css/main-page.css?v=20261222-3',
   APP_PATH + 'css/where-am-i.css',
   APP_PATH + 'css/ios-safari.css?v=20261220-2',
   APP_PATH + 'css/ios-safari.css?v=20261220-4',
