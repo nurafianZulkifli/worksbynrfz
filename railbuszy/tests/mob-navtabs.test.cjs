@@ -333,10 +333,10 @@ test('the mobile nav paints below its own edge without a transform containing bl
     assert.match(before, /position: absolute/);
     assert.match(after, /content: none/);
     assert.match(before, /bottom: calc\(-140px - env\(safe-area-inset-bottom, 0px\)\)/);
-    assert.match(before, /height: calc\(320px \+ env\(safe-area-inset-bottom, 0px\)\)/);
-    assert.match(before, /#f5faff 260px/);
-    assert.match(css, /body\.dark-mode \.mobile-bottom-nav::before\s*\{[^}]*#0f222c 260px/);
-    assert.doesNotMatch(css, /mask-image: linear-gradient\(to top, black 0, black 260px, transparent 100%\)/);
+    assert.match(before, /height: calc\(240px \+ env\(safe-area-inset-bottom, 0px\)\)/);
+    assert.match(before, /#f5faff 200px/);
+    assert.match(css, /body\.dark-mode \.mobile-bottom-nav::before\s*\{[^}]*#0f222c 200px/);
+    assert.doesNotMatch(css, /mask-image/);
     assert.match(css, /body\.dark-mode \.mobile-bottom-nav ul\s*\{\s*background: #1f2f38;/);
     assert.doesNotMatch(css, /\.mobile-nav-backdrop/);
     assert.doesNotMatch(home, /<div class="mobile-nav-backdrop"/);
@@ -366,9 +366,9 @@ test('home uses the same navigation assets and fallback markup as Bus Services',
     assert.match(home, /<li class="active">\s*<a href="index\.html">/);
     assert.match(services, /<li class="active">\s*<a href="\.\/menu\.html">/);
     assert.doesNotMatch(home, /mob-nav-scroll\.js/);
-    assert.match(service, /style-buszy\.css\?v=20261221-1/);
+    assert.match(service, /style-buszy\.css\?v=20261221-3/);
     for (const asset of ['css/style-buszy.css', 'css/ios-safari.css?v=20261220-2', 'js/mob-navtabs.js', 'buszy-subp.js']) {
-        const path = asset === 'css/style-buszy.css' ? `${asset}?v=20261221-1` : asset;
+        const path = asset === 'css/style-buszy.css' ? `${asset}?v=20261221-3` : asset;
         const homePath = asset === 'js/mob-navtabs.js' ? `${asset}?v=20261221-2` : path;
         assert.ok(home.includes(`"./${homePath}"`), asset);
         assert.ok(services.includes(`"./${path}"`) || services.includes(`"${path}"`), asset);

@@ -99,7 +99,7 @@ test('home precaches its versioned navigation assets and does not override page 
     const version = '20261220-4';
 
     for (const asset of ['css/style-buszy.css', 'css/ios-safari.css', 'js/mob-navtabs.js', 'buszy-subp.js']) {
-        const assetPath = asset === 'css/style-buszy.css' ? `${asset}?v=20261221-1`
+        const assetPath = asset === 'css/style-buszy.css' ? `${asset}?v=20261221-3`
             : asset === 'css/ios-safari.css' ? `${asset}?v=20261220-2` : asset;
         assert.ok(home.includes(assetPath), asset);
         assert.ok(info.STATIC_ASSETS.includes(`/railbuszy/${assetPath}`), asset);
