@@ -2633,23 +2633,33 @@ img[src*="favicon"] {
     }
 
     nav.mobile-bottom-nav .label {
-        transition: opacity 0.2s ease, color 0.2s;
+        display: block;
+        transition: opacity 0.2s ease, color 0.2s, max-height 0.3s ease, margin 0.3s ease;
+        max-height: 20px;
     }
 
     nav.mobile-bottom-nav .icon {
-        transition: transform 0.3s cubic-bezier(.4, 0, .2, 1);
+        transition: margin 0.3s ease;
     }
 
     .mobile-bottom-nav.labels-hidden ul {
         width: min(275px, calc(100% - 40px));
+        margin: 12px 0;
     }
 
     .mobile-bottom-nav.labels-hidden .label {
         opacity: 0;
+        max-height: 0;
+        margin: 0;
+        overflow: hidden;
     }
 
     .mobile-bottom-nav.labels-hidden .icon {
-        transform: translateY(8px);
+        margin-bottom: 0;
+    }
+
+    .mobile-bottom-nav.labels-hidden li a {
+        padding: 12px 0;
     }
 }
 

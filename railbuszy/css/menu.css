@@ -19,8 +19,8 @@
 
   @media (max-width: 480px) {
       .about-me-summ .container {
-          padding-left: 0.75rem;
-          padding-right: 0.75rem;
+          padding-left: 1.75rem;
+          padding-right: 1.75rem;
       }
   }
 
@@ -184,7 +184,7 @@
       font-size: 1rem;
       font-weight: 600;
       color: #393e53;
-      margin-bottom: 1.2em;
+      /* margin-bottom: 1.2em; */
       margin-top: 0;
       text-transform: none;
       letter-spacing: 0;

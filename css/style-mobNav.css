@@ -434,22 +434,37 @@ body.dark-mode .mobile-bottom-nav {
     body.personal-page nav.mobile-bottom-nav.labels-hidden ul {
         width: min(200px, calc(100% - 40px));
         max-width: 200px;
+        margin: 12px 0;
     }
 
     body.personal-page .mobile-bottom-nav .label {
-        transition: opacity 0.2s ease;
+        display: block;
+        transition: opacity 0.2s ease, max-height 0.3s ease, margin 0.3s ease;
+        max-height: 20px;
     }
 
     body.personal-page .mobile-bottom-nav.labels-hidden .label {
         opacity: 0;
+        max-height: 0;
+        margin: 0;
+        overflow: hidden;
     }
 
     body.personal-page .mobile-bottom-nav .icon {
-        transition: transform 0.3s cubic-bezier(.4, 0, .2, 1);
+        transition: margin 0.3s ease;
     }
 
     body.personal-page .mobile-bottom-nav.labels-hidden .icon {
-        transform: translateY(8px);
+        margin-bottom: 0;
+    }
+
+    body.personal-page .mobile-bottom-nav.labels-hidden li a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 12px 0;
     }
 }
 

@@ -366,9 +366,9 @@ test('home uses the same navigation assets and fallback markup as Bus Services',
     assert.match(home, /<li class="active">\s*<a href="index\.html">/);
     assert.match(services, /<li class="active">\s*<a href="\.\/menu\.html">/);
     assert.doesNotMatch(home, /mob-nav-scroll\.js/);
-    assert.match(service, /style-buszy\.css\?v=20261221-3/);
+    assert.match(service, /style-buszy\.css\?v=20261222-2/);
     for (const asset of ['css/style-buszy.css', 'css/ios-safari.css?v=20261220-2', 'js/mob-navtabs.js', 'buszy-subp.js']) {
-        const path = asset === 'css/style-buszy.css' ? `${asset}?v=20261221-3` : asset;
+        const path = asset === 'css/style-buszy.css' ? `${asset}?v=20261222-2` : asset;
         const homePath = asset === 'js/mob-navtabs.js' ? `${asset}?v=20261221-2` : path;
         assert.ok(home.includes(`"./${homePath}"`), asset);
         assert.ok(services.includes(`"./${path}"`) || services.includes(`"${path}"`), asset);

@@ -77,6 +77,25 @@ test('personal home clips content above the navigation and keeps the shared them
     assert.match(css, /body\.personal-page nav\.mobile-bottom-nav\.labels-hidden ul/);
 });
 
+test('hidden navbar labels collapse their layout space instead of leaving a gap', () => {
+    for (const file of [path.join(root, 'css', 'style-mobNav.css'), path.join(root, 'railbuszy', 'css', 'style-buszy.css')]) {
+        const css = fs.readFileSync(file, 'utf8');
+        assert.match(css, /\.mobile-bottom-nav\.labels-hidden \.label\s*\{[^}]*opacity: 0;[^}]*max-height: 0;[^}]*margin: 0;[^}]*overflow: hidden;/);
+        assert.match(css, /\.mobile-bottom-nav\.labels-hidden \.icon\s*\{\s*margin-bottom: 0;/);
+    }
+});
+
+test('compact navbars retain FinTrack icon padding and bottom spacing', () => {
+    const fintrack = fs.readFileSync(path.join(root, 'fin-track', 'css', 'finTrack.css'), 'utf8');
+    assert.match(fintrack, /\.mobile-bottom-nav\.labels-hidden li a\s*\{\s*padding: 12px 0;/);
+    assert.match(fintrack, /\.mobile-bottom-nav\.labels-hidden ul\s*\{[^}]*margin: 12px 20px;/);
+    for (const file of [path.join(root, 'css', 'style-mobNav.css'), path.join(root, 'railbuszy', 'css', 'style-buszy.css')]) {
+        const css = fs.readFileSync(file, 'utf8');
+        assert.match(css, /\.mobile-bottom-nav\.labels-hidden li a\s*\{[^}]*padding: 12px 0;/);
+        assert.match(css, /\.mobile-bottom-nav\.labels-hidden ul\s*\{[^}]*margin: 12px 0;/);
+    }
+});
+
 test('the app hub lists the merged RailBuszy and FinTrack without separate legacy cards', () => {
     const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     const $ = cheerio.load(html);
