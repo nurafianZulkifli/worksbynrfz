@@ -46,7 +46,7 @@ const STATIC_ASSETS = [
   ...['history.html', 'statistics.html', 'our-networks.html', 'system-map.html', 'rail-announcements.html', 'rail-first-last.html',
     'networks/bp.html', 'networks/ccl.html', 'networks/dtl.html', 'networks/ewl.html', 'networks/nel.html',
     'networks/nsl.html', 'networks/pg.html', 'networks/sk.html', 'networks/tel.html'].map(path => APP_PATH + path),
-  ...['delays.json', 'overall.json', 'smrt-ft-lt.json'].map(path => APP_PATH + 'json/' + path),
+  ...['delays.json', 'overall.json', 'smrt-ft-lt.json', 'train-timetable.json'].map(path => APP_PATH + 'json/' + path),
   ...['bp.json', 'ccl.json', 'dtl.json', 'ewl.json', 'nel.json', 'nsl.json', 'pg.json', 'sk.json', 'tel.json',
     'sbs-transit-ft-lt.json', 'smrt-station-codes.json'].map(path => APP_PATH + 'json/' + path),
   
@@ -58,6 +58,7 @@ const STATIC_ASSETS = [
   APP_PATH + 'css/main-page.css',
   APP_PATH + 'css/main-page.css?v=20261220-8',
   APP_PATH + 'css/main-page.css?v=20261221-2',
+  APP_PATH + 'css/main-page.css?v=20261221-3',
   APP_PATH + 'css/where-am-i.css',
   APP_PATH + 'css/ios-safari.css?v=20261220-2',
   APP_PATH + 'css/ios-safari.css?v=20261220-4',

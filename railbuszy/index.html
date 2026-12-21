@@ -37,7 +37,7 @@
     <link rel="stylesheet" href="../css/dark-mode.css">
     <!-- Page Specific Stylesheet -->
     <link rel="stylesheet" href="./css/style-buszy.css?v=20261221-3">
-    <link rel="stylesheet" href="./css/main-page.css?v=20261221-2">
+    <link rel="stylesheet" href="./css/main-page.css?v=20261221-3">
     <link rel="stylesheet" href="./css/ios-safari.css?v=20261220-2">
 
     <!-- Bus Service Tab Styling -->
@@ -178,11 +178,11 @@
                         </div>
 
                         <div class="search-container">
-                            <span class="search-label">Search bus stop, road, or code</span>
+                            <span class="search-label">Search bus stops, services, or MRT/LRT stations</span>
                             <div class="search-wrapper">
                                 <div class="search-input-wrapper">
                                     <i class="fa-regular fa-magnifying-glass search-icon"></i>
-                                    <input type="text" class="search-box" id="bus-stop-search"
+                                    <input type="text" class="search-box" id="bus-stop-search" aria-label="Search bus stops, services, or MRT/LRT stations"
                                         placeholder="Where do you want to go?" onclick="navigateToSearch()">
                                     <button class="search-clear" id="search-clear" aria-label="Clear search">
                                         <i class="fa-regular fa-xmark"></i>
@@ -216,7 +216,7 @@
             </button>
             <div class="inline-search-header">
                 <div>
-                    <span class="search-label">Search bus stop, road, or code</span>
+                    <span class="search-label">Search bus stops, services, or MRT/LRT stations</span>
                     <h2>Find your next stop</h2>
                 </div>
                 <button class="inline-search-close" type="button" aria-label="Close search" onclick="closeInlineSearch()">
@@ -225,7 +225,7 @@
             </div>
             <div class="inline-search-input-wrap search-input-wrapper">
                 <i class="fa-regular fa-magnifying-glass search-icon"></i>
-                <input type="search" id="inline-search-input" placeholder="Where do you want to go?" autocomplete="off">
+                <input type="search" id="inline-search-input" placeholder="Where do you want to go?" aria-label="Search bus stops, services, or MRT/LRT stations" autocomplete="off">
                 <button class="search-clear" id="inline-search-clear" type="button" aria-label="Clear search">
                     <i class="fa-regular fa-xmark"></i>
                 </button>
@@ -234,6 +234,7 @@
                 <button class="category-tab active" type="button" data-filter="all">All</button>
                 <button class="category-tab" type="button" data-filter="stops">Bus Stops</button>
                 <button class="category-tab" type="button" data-filter="services">Bus Services</button>
+                <button class="category-tab" type="button" data-filter="stations">MRT/LRT</button>
             </div>
             <div class="inline-search-recents" id="inline-search-recents"></div>
             <div class="inline-search-results" id="inline-search-results"></div>
@@ -628,6 +629,8 @@
         function closeInlineSearch() {
             const searchView = document.getElementById('inline-search-view');
             if (!searchView) return;
+            const searchInput = document.getElementById('inline-search-input');
+            if (searchInput === document.activeElement) searchInput.blur();
             searchView.classList.remove('open');
             searchView.classList.add('closing');
             searchView.setAttribute('aria-hidden', 'true');

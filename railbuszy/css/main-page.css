@@ -20,8 +20,16 @@
 
       #home-scroll .inline-search-view.open {
           position: fixed;
+          top: 0;
           bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+          padding-top: calc(70px + env(safe-area-inset-top, 0px));
           overflow-y: auto;
+      }
+
+      #home-scroll .inline-search-exit {
+          top: calc(18px + env(safe-area-inset-top, 0px));
+          width: 44px;
+          height: 44px;
       }
   }
 
@@ -2406,9 +2414,11 @@
       display: flex;
       gap: 8px;
       padding: 14px 0 10px;
+      overflow-x: auto;
   }
 
   .inline-search-filters .category-tab {
+      flex: 0 0 auto;
       padding: 8px 14px;
       border: 1px solid #d4e3e9;
       border-radius: 999px;
@@ -2458,6 +2468,28 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+  }
+
+  .station-search-result {
+      text-decoration: none;
+  }
+
+  .station-search-result .bus-stop-info {
+      gap: 8px;
+  }
+
+  .station-search-codes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+  }
+
+  .station-search-codes .train-station-code {
+      margin-top: 0;
+  }
+
+  .station-search-result .bus-stop-description {
+      margin-left: 0;
   }
 
   .service-search-result .bus-stop-info {
@@ -2580,7 +2612,6 @@
       }
 
       .inline-search-exit {
-          top: -44px;
           right: 12px;
       }
 

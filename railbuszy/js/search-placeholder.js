@@ -6,7 +6,11 @@
         'Ang Mo Kio Ave 3',
         'Keppel',
         '67',
-        '83139'
+        '83139',
+        'Jurong East',
+        'NS1',
+        'Dhoby Ghaut',
+        'NE6'
     ];
     const ROTATE_INTERVAL_MS = 3000;
     const FADE_OUT_MS = 220;
@@ -39,7 +43,9 @@
         new ResizeObserver(syncMetrics).observe(input);
 
         // Native placeholder is emptied out; the overlay takes over as the (now animated) visual hint.
-        input.setAttribute('aria-label', input.placeholder || PLACEHOLDER_EXAMPLES[0]);
+        if (!input.getAttribute('aria-label')) {
+            input.setAttribute('aria-label', input.placeholder || PLACEHOLDER_EXAMPLES[0]);
+        }
         input.placeholder = '';
         input.addEventListener('input', () => { overlay.style.display = input.value ? 'none' : ''; });
 

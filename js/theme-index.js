@@ -16,6 +16,17 @@ function shouldBeDark() {
     return window._prefersDark; // Default to system preference
 }
 
+function syncBrowserTheme() {
+    const dark = shouldBeDark();
+    document.documentElement.classList.toggle('dark-mode', dark);
+    document.documentElement.classList.toggle('light-mode', !dark);
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+    document.querySelectorAll('meta[name="theme-color"]').forEach(meta => {
+        meta.removeAttribute('media');
+        meta.setAttribute('content', dark ? '#121521' : '#ececea');
+    });
+}
+
 // Apply theme on page load
 if (shouldBeDark()) {
     document.body.classList.add('dark-mode');
@@ -23,6 +34,7 @@ if (shouldBeDark()) {
 } else {
     updateThemeIcon('light');
 }
+syncBrowserTheme();
 
 // Listen to theme toggle clicks
 document.addEventListener('DOMContentLoaded', function() {
@@ -56,6 +68,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 updateThemeIcon('light');
             }
         }
+        syncBrowserTheme();
         
         // Update cookies banner theme if the function is available
         if (typeof window.updateCookiesBannerTheme === 'function') {
@@ -86,6 +99,7 @@ document.addEventListener('DOMContentLoaded', function() {
 // Follow system theme changes when set to 'system' preference
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
     window._prefersDark = e.matches;
+    syncBrowserTheme();
     if (localStorage.getItem('theme-preference') === 'system' || localStorage.getItem('theme-preference') === null) {
         if (e.matches) {
             document.body.classList.add('dark-mode');
