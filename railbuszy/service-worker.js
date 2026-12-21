@@ -62,6 +62,8 @@ const STATIC_ASSETS = [
   APP_PATH + 'css/where-am-i.css',
   APP_PATH + 'css/ios-safari.css?v=20261220-2',
   APP_PATH + 'css/ios-safari.css?v=20261220-4',
+  ...['bp.css', 'ccl.css', 'dtl.css', 'ewl.css', 'nel.css', 'nsl.css', 'pg.css', 'sk.css', 'tel.css',
+    'palette.css'].map(path => APP_PATH + 'css/networks/' + path),
   
   // Buszy scripts
   APP_PATH + 'js/buszy-main.js',
@@ -96,9 +98,8 @@ const STATIC_ASSETS = [
   APP_PATH + 'buszy-subp.js?v=20261220-4',
 
   // RailBuddy content shared by the ported pages
-  ...['style-tdt.css', 'history.css', 'stats.css', 'our-networks.css', 'sys-map.css', 'ann.css', 'fl-train.css',
-    'networks/bp.css', 'networks/ccl.css', 'networks/dtl.css', 'networks/ewl.css', 'networks/nel.css',
-    'networks/nsl.css', 'networks/pg.css', 'networks/sk.css', 'networks/tel.css'].map(path => buildPath('rail-buddy/css/' + path)),
+  ...['style-tdt.css', 'history.css', 'stats.css', 'our-networks.css', 'sys-map.css', 'ann.css', 'fl-train.css']
+    .map(path => buildPath('rail-buddy/css/' + path)),
   ...['hist.js', 'delays-bar-chart.js', 'mrt-mkbf-line-chart.js', 'lrt-mkbf-line-chart.js', 'sysMap.js',
     'ann.js', 'ann-indicator.js', 'ft-lt.js', 'haptic.js', 'menu.js', 'pull-to-refresh.js'].map(path => buildPath('rail-buddy/js/' + path)),
   buildPath('rail-buddy/tdt-subp.js'),

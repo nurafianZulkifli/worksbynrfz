@@ -1,0 +1,103 @@
+/* Railbuszy surfaces; line-specific colors stay in each network stylesheet. */
+html {
+    background: #f5faff;
+}
+
+html.dark-mode {
+    background: #0f222c !important;
+}
+
+.line-diagram,
+.line-description,
+.port-summary {
+    background-color: #fff;
+    border: 1px solid #dce5eb;
+    box-shadow: 0 8px 24px rgba(15, 34, 44, 0.1);
+}
+
+.port-summary:hover {
+    background-color: #ddebf4;
+}
+
+.line-description h3,
+.line-description p,
+.line-description li,
+.line-stat-label,
+.line-stat-value {
+    color: #132f3b;
+}
+
+.line-stat {
+    border-bottom-color: #dce5eb;
+}
+
+.line-description .hyperlink {
+    color: #1b5e72 !important;
+}
+
+.line-description .hyperlink:hover {
+    color: #132f3b !important;
+}
+
+.port-summary .summ-icon {
+    background: linear-gradient(84deg, #51a7be 0%, #354075 100%);
+}
+
+.branch-selector select {
+    background: #fff;
+    color: #132f3b;
+    border-color: #dce5eb;
+    box-shadow: 0 4px 12px rgba(15, 34, 44, 0.1);
+}
+
+.branch-selector select:hover {
+    background: #ddebf4;
+}
+
+body.dark-mode .line-diagram,
+body.dark-mode .line-description,
+body.dark-mode .port-summary {
+    background-color: #2b3e49;
+    border-color: #40545e;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+body.dark-mode .port-summary:hover {
+    background-color: #1b5e72;
+}
+
+body.dark-mode .line-description h3,
+body.dark-mode .line-description p,
+body.dark-mode .line-description li,
+body.dark-mode .line-stat-label,
+body.dark-mode .line-stat-value,
+body.dark-mode .station-name {
+    color: #e2edf2;
+}
+
+body.dark-mode .line-stat {
+    border-bottom-color: #40545e;
+}
+
+body.dark-mode .line-description .hyperlink {
+    color: #8bd3e5 !important;
+}
+
+body.dark-mode .line-description .hyperlink:hover {
+    color: #eef7fb !important;
+}
+
+body.dark-mode .branch-selector select {
+    background: #2b3e49;
+    color: #e2edf2;
+    border-color: #40545e;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+body.dark-mode .branch-selector select:hover {
+    background: #1b5e72;
+}
+
+body.dark-mode .station-dot {
+    background: #2b3e49;
+}
