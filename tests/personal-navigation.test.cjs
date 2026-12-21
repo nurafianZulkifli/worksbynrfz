@@ -4,6 +4,8 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 const cheerio = require('cheerio');
+const express = require('express');
+const puppeteer = require('puppeteer');
 
 const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'js', 'mob-navtabs.js'), 'utf8');
@@ -82,7 +84,7 @@ test('the app hub lists the merged RailBuszy and FinTrack without separate legac
         href: $(el).attr('href'), name: $(el).find('.app-name').text(), image: $(el).find('img').attr('src')
     }));
     assert.deepEqual(cards, [
-        { href: 'railbuszy/index.html', name: 'RailBuszy', image: 'img/bg-img/buszy-thumb.png' },
+        { href: 'railbuszy/index.html', name: 'RailBuszy', image: 'img/bg-img/railbuszy-thumb.png' },
         { href: 'fin-track/index.html', name: 'FinTrack', image: 'img/bg-img/fintrack-thumb.png' }
     ]);
     for (const card of cards) {
@@ -94,6 +96,34 @@ test('the app hub lists the merged RailBuszy and FinTrack without separate legac
     assert.equal($('.app-card--railbuddy').length, 0);
     assert.match(JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8')).description, /RailBuszy and FinTrack/);
     assert.match(fs.readFileSync(path.join(root, 'js', 'pwa-migration.js'), 'utf8'), /Buszy and RailBuddy have merged into Railbuszy/);
+});
+
+test('the RailBuszy card matches its thumbnail hue and darkens the text area in light and dark modes', { timeout: 30000 }, async t => {
+    const app = express();
+    app.use(express.static(root));
+    const server = await new Promise(resolve => {
+        const listener = app.listen(0, '127.0.0.1', () => resolve(listener));
+    });
+    t.after(() => new Promise(resolve => server.close(resolve)));
+    const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+    t.after(() => browser.close());
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const page = await browser.newPage();
+    await page.setBypassServiceWorker(true);
+    await page.setRequestInterception(true);
+    page.on('request', request => request.url().startsWith(origin) ? request.continue() : request.abort());
+    await page.goto(`${origin}/index.html`, { waitUntil: 'load' });
+    const styles = () => page.$eval('.app-card--railbuszy', card => ({
+        gradient: getComputedStyle(card).backgroundImage,
+        overlay: getComputedStyle(card.querySelector('.app-card-text')).backgroundColor,
+        tagline: getComputedStyle(card.querySelector('.app-tagline')).color
+    }));
+    const light = await styles();
+    assert.match(light.gradient, /rgb\(48, 123, 120\).*rgb\(63, 154, 184\)/);
+    assert.equal(light.overlay, 'rgba(0, 0, 0, 0.35)');
+    assert.equal(light.tagline, 'rgb(255, 255, 255)');
+    await page.evaluate(() => document.body.classList.add('dark-mode'));
+    assert.deepEqual(await styles(), light);
 });
 
 test('legacy installed app IDs open the merged Railbuszy without changing unrelated apps', async () => {
