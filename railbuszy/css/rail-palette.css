@@ -1,0 +1,146 @@
+/* Shared Railbuszy palette for the ported rail menu pages. */
+html {
+    --rail-page-bg: #f5faff;
+    --rail-page-card: #fff;
+    --rail-page-border: #dce5eb;
+    --rail-page-text: #132f3b;
+    --rail-page-muted: #466174;
+    --rail-page-accent: #1b5e72;
+    --rail-page-hover: #ddebf4;
+    --rail-page-inset: #f0f6fa;
+    background: var(--rail-page-bg);
+}
+
+html.dark-mode {
+    --rail-page-bg: #0f222c;
+    --rail-page-card: #2b3e49;
+    --rail-page-border: #40545e;
+    --rail-page-text: #e2edf2;
+    --rail-page-muted: #b8ccd8;
+    --rail-page-accent: #8bd3e5;
+    --rail-page-hover: #1b5e72;
+    --rail-page-inset: #1f2f38;
+    background: var(--rail-page-bg) !important;
+}
+
+.hist,
+.stats,
+.pw-blog-area0,
+.pw-blog-area,
+.pdf-section {
+    color: var(--rail-page-text);
+}
+
+/* Chart renderers set their card background inline, so the palette must override it. */
+#delays-bar-chart > div,
+#mkbf-line-chart-mrt > div,
+#mkbf-line-chart-lrt > div {
+    background: var(--rail-page-card) !important;
+    border-color: var(--rail-page-border) !important;
+    box-shadow: 0 8px 24px rgba(15, 34, 44, 0.12) !important;
+}
+
+body.dark-mode .chart-caplet {
+    border-color: var(--rail-page-card);
+}
+
+.stats-section h2,
+.section-heading h2 {
+    color: var(--rail-page-text);
+}
+
+.custom-list-item,
+.disruption-card,
+p.no-incidents-reported {
+    background: var(--rail-page-card);
+    color: var(--rail-page-text);
+    border: 1px solid var(--rail-page-border);
+    box-shadow: 0 8px 24px rgba(15, 34, 44, 0.12);
+}
+
+.custom-list-item:hover,
+body.dark-mode .custom-list-item:hover {
+    background: var(--rail-page-hover);
+}
+
+.line-name,
+.card-time,
+.route-badge .route {
+    color: var(--rail-page-text);
+}
+
+.route {
+    background: var(--rail-page-inset);
+    border-color: var(--rail-page-border);
+}
+
+.alert-message-content a {
+    color: var(--rail-page-accent);
+}
+
+#prev-month,
+#next-month {
+    background-color: #1f84a2;
+    color: #fff;
+}
+
+#prev-month:not(:disabled):hover,
+#next-month:not(:disabled):hover {
+    background-color: #1b5e72;
+}
+
+body.dark-mode #prev-month,
+body.dark-mode #next-month {
+    background-color: #1b5e72;
+}
+
+body.dark-mode #prev-month:not(:disabled):hover,
+body.dark-mode #next-month:not(:disabled):hover {
+    background-color: #2f91bd;
+}
+
+body.dark-mode .disruption-card,
+body.dark-mode p.no-incidents-reported {
+    background: var(--rail-page-card);
+    color: var(--rail-page-text);
+    border-color: var(--rail-page-border);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+body.dark-mode .custom-list-item {
+    background: var(--rail-page-card);
+    color: var(--rail-page-text) !important;
+    border-color: var(--rail-page-border);
+}
+
+body.dark-mode .route {
+    background: var(--rail-page-inset);
+    color: var(--rail-page-text);
+    border-color: var(--rail-page-border);
+}
+
+body.dark-mode .card-time,
+body.dark-mode .route-badge .route {
+    color: var(--rail-page-text);
+}
+
+body.dark-mode .alert-message-content a {
+    color: var(--rail-page-accent);
+}
+
+.single-post-area .post-thumbnail {
+    box-shadow: 0 8px 24px rgba(15, 34, 44, 0.12);
+}
+
+body.dark-mode .single-post-area .post-thumbnail {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.sys-map img {
+    border: 1px solid var(--rail-page-border);
+    box-shadow: 0 8px 24px rgba(15, 34, 44, 0.12);
+}
+
+body.dark-mode .sys-map img {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}

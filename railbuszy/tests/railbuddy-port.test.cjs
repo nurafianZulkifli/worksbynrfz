@@ -31,7 +31,13 @@ test('menu puts the site link, announcements and settings above the app groups',
     assert.ok(first.hasClass('menu-site-link'));
     assert.deepEqual(first.find('a').map((i, el) => $(el).attr('href')).get(),
         ['https://worksbynrfz.com/', 'https://worksbynrfz.com/']);
-    assert.equal(first.find('.other-apps-name').text(), 'worksbynrfz.com');
+    assert.equal(first.find('.other-apps-name').text(), 'All Apps');
+    const icon = first.find('.other-apps-icon');
+    assert.equal(icon.attr('aria-hidden'), 'true');
+    assert.equal(icon.find('img').attr('src'), '../img/core-img/logo.png');
+    assert.equal(icon.find('img').attr('alt'), '');
+    assert.equal(icon.find('.fa-globe').length, 0);
+    assert.ok(fs.existsSync(path.resolve(root, icon.find('img').attr('src'))));
     assert.ok(actions.hasClass('list-group'));
     assert.deepEqual(actions.find('a').toArray().map(el => [$(el).attr('href'), $(el).find('h5').text().trim()]),
         [['rail-announcements.html', 'Announcements'], ['settings.html', 'Settings']]);

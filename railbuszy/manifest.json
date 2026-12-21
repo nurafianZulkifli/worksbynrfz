@@ -1,8 +1,8 @@
 {
   "id": "buszy-v20260912",
-  "name": "Buszy",
-  "short_name": "Buszy",
-  "description": "Real-time bus arrival timings, details, and pinned bus stops for Singapore buses",
+  "name": "Railbuszy",
+  "short_name": "Railbuszy",
+  "description": "Singapore bus arrival timings and pinned stops, plus MRT and LRT information",
   "start_url": "./",
   "scope": "./",
   "display_override": ["standalone"],

@@ -62,6 +62,8 @@ const STATIC_ASSETS = [
   APP_PATH + 'css/where-am-i.css',
   APP_PATH + 'css/ios-safari.css?v=20261220-2',
   APP_PATH + 'css/ios-safari.css?v=20261220-4',
+  ...['history.css', 'stats.css', 'our-networks.css', 'sys-map.css', 'rail-palette.css']
+    .map(path => APP_PATH + 'css/' + path),
   ...['bp.css', 'ccl.css', 'dtl.css', 'ewl.css', 'nel.css', 'nsl.css', 'pg.css', 'sk.css', 'tel.css',
     'palette.css'].map(path => APP_PATH + 'css/networks/' + path),
   
@@ -98,7 +100,7 @@ const STATIC_ASSETS = [
   APP_PATH + 'buszy-subp.js?v=20261220-4',
 
   // RailBuddy content shared by the ported pages
-  ...['style-tdt.css', 'history.css', 'stats.css', 'our-networks.css', 'sys-map.css', 'ann.css', 'fl-train.css']
+  ...['style-tdt.css', 'ann.css', 'fl-train.css']
     .map(path => buildPath('rail-buddy/css/' + path)),
   ...['hist.js', 'delays-bar-chart.js', 'mrt-mkbf-line-chart.js', 'lrt-mkbf-line-chart.js', 'sysMap.js',
     'ann.js', 'ann-indicator.js', 'ft-lt.js', 'haptic.js', 'menu.js', 'pull-to-refresh.js'].map(path => buildPath('rail-buddy/js/' + path)),
@@ -136,6 +138,7 @@ const STATIC_ASSETS = [
   buildPath('js/popper.min.js'),
   
   // Icons
+  buildPath('img/core-img/logo.png'),
   APP_PATH + 'assets/logo.png',
   APP_PATH + 'assets/bus-icon.png',
   APP_PATH + 'assets/icon-192.png',

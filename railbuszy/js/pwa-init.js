@@ -12,7 +12,7 @@ window.addEventListener('load', () => {
 
     const appUrl = new URL('./', window.location.href);
     const config = {
-      appName: 'Buszy',
+      appName: 'Railbuszy',
       swPath: new URL('service-worker.js', appUrl).pathname,
       scope: appUrl.pathname,
       cacheName: 'railbuszy-cache-v1'
@@ -31,7 +31,7 @@ window.addEventListener('load', () => {
         // Optional: Track installation event
         if (window.gtag) {
           window.gtag('event', 'app_install', {
-            app_name: 'Buszy'
+            app_name: 'Railbuszy'
           });
         }
       }

@@ -3,6 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const express = require('express');
+const puppeteer = require('puppeteer');
 
 const appDir = path.resolve(__dirname, '..');
 const repoDir = path.resolve(appDir, '..');
@@ -36,6 +38,7 @@ for (const [scopePath, basePath] of [['/railbuszy/', '/'], ['/nrfz-dev/railbuszy
         assert.equal(info.BASE_PATH, basePath);
         assert.match(info.CACHE_NAME, /^railbuszy-cache-/);
         assert.ok(info.STATIC_ASSETS.includes(scopePath + 'index.html'));
+        assert.ok(info.STATIC_ASSETS.includes(basePath + 'img/core-img/logo.png'));
         assert.ok(!info.STATIC_ASSETS.some(asset => asset.startsWith(basePath + 'buszy/')));
 
         for (const asset of info.STATIC_ASSETS) {
@@ -87,6 +90,7 @@ test('PWA initialization registers the current Railbuszy directory', () => {
         vm.runInNewContext(source, { window, URL, console, PWAHelper: window.PWAHelper });
         onLoad();
         const appPath = new URL('./', window.location.href).pathname;
+        assert.equal(options.appName, 'Railbuszy');
         assert.equal(options.scope, appPath);
         assert.equal(options.swPath, appPath + 'service-worker.js');
     }
@@ -110,9 +114,53 @@ test('home precaches its versioned navigation assets and does not override page 
         assert.ok(info.STATIC_ASSETS.includes(`/railbuszy/${asset}?v=20261221-2`), asset);
     }
     assert.ok(home.includes(`manifest.json?v=${version}`));
+    assert.equal(manifest.name, 'Railbuszy');
+    assert.equal(manifest.short_name, 'Railbuszy');
+    assert.equal(manifest.id, 'buszy-v20260912');
     assert.equal(manifest.background_color, '#f5faff');
     assert.equal(manifest.theme_color, undefined);
     assert.match(home, /meta\.setAttribute\('content', isDark \? '#0f222c' : '#f5faff'\)/);
+});
+
+test('the splash and install identity consistently use Railbuszy', () => {
+    const home = fs.readFileSync(path.join(appDir, 'index.html'), 'utf8');
+    assert.match(home, /<span class="splash-name">Railbuszy<\/span>/);
+    assert.match(home, /<img src="\.\/assets\/icon-512\.png" alt="Railbuszy" class="splash-icon" aria-hidden="true">/);
+    assert.match(home, /<meta name="apple-mobile-web-app-title" content="Railbuszy">/);
+    assert.match(home, /<title>Pinned Bus Stops \| Railbuszy<\/title>/);
+    for (const page of ['history', 'our-networks', 'system-map', 'statistics', 'rail-announcements', 'rail-first-last']) {
+        const html = fs.readFileSync(path.join(appDir, page + '.html'), 'utf8');
+        assert.match(html, /<meta name="apple-mobile-web-app-title" content="Railbuszy">/, page);
+        assert.match(html, /<link rel="manifest" href="\.\/manifest\.json">/, page);
+    }
+    const init = fs.readFileSync(path.join(appDir, 'js', 'pwa-init.js'), 'utf8');
+    assert.match(init, /app_name: 'Railbuszy'/);
+});
+
+test('the home splash shows Railbuszy on a fresh visit and stays hidden on subsequent visits', { timeout: 30000 }, async t => {
+    const app = express();
+    app.use(express.static(repoDir));
+    const server = await new Promise(resolve => {
+        const listener = app.listen(0, '127.0.0.1', () => resolve(listener));
+    });
+    t.after(() => new Promise(resolve => server.close(resolve)));
+    const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+    t.after(() => browser.close());
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const page = await browser.newPage();
+    await page.setBypassServiceWorker(true);
+    await page.evaluateOnNewDocument(() => {
+        localStorage.setItem('buszy-guide-done', '1');
+        document.cookie = 'cookiebanner-accepted=1; path=/';
+    });
+    await page.setRequestInterception(true);
+    page.on('request', request => request.url().startsWith(origin) ? request.continue() : request.abort());
+    await page.goto(`${origin}/railbuszy/index.html`, { waitUntil: 'domcontentloaded' });
+    assert.equal(await page.$eval('#pwa-splash .splash-name', element => element.textContent), 'Railbuszy');
+    assert.equal(await page.$eval('#pwa-splash', element => getComputedStyle(element).display), 'flex');
+    await page.waitForFunction(() => !document.getElementById('pwa-splash'));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    assert.equal(await page.$eval('#pwa-splash', element => getComputedStyle(element).display), 'none');
 });
 
 test('service worker revalidates home HTML and navigation assets online', async () => {
