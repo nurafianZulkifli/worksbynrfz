@@ -34,6 +34,14 @@ window.PWAConfig = (() => {
       cacheName: 'rail-buddy-cache-v1'
     },
 
+    railbuszy: {
+      appName: 'Railbuszy',
+      swPath: basePath + 'railbuszy/service-worker.js',
+      scope: basePath + 'railbuszy/',
+      manifestPath: basePath + 'railbuszy/manifest.json',
+      cacheName: 'railbuszy-cache-v1'
+    },
+
     main: {
       appName: 'Works by NRFZ',
       swPath: basePath + 'service-worker.js',
@@ -45,6 +53,7 @@ window.PWAConfig = (() => {
     getConfig: function(app) {
       if (app === 'buszy') return this.buszy;
       if (app === 'rail-buddy') return this.railBuddy;
+      if (app === 'railbuszy') return this.railbuszy;
       if (app === 'main') return this.main;
       return null;
     }

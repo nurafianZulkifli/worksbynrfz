@@ -32,14 +32,7 @@ function detectAndOpenAndroidPWA() {
     navigator.getInstalledRelatedApps().then(function(apps) {
         if (apps.length > 0) {
             // Found installed PWA(s) - navigate to the first one
-            var appId = apps[0].id;
-            
-            // Simply navigate to the app URL - PWA will open in its own context
-            if (appId === 'buszy') {
-                window.location.href = '/buszy/';
-            } else if (appId === 'railbuddy') {
-                window.location.href = '/rail-buddy/';
-            }
+            openMergedRailApp(apps[0].id);
         }
     }).catch(function(err) {
         console.log('Error detecting installed PWAs:', err);
@@ -64,13 +57,14 @@ function detectAndOpenIOSPWA() {
         navigator.getInstalledRelatedApps().then(function(apps) {
             if (apps.length > 0) {
                 // Navigate to first installed app's URL
-                var appId = apps[0].id;
-                if (appId === 'buszy') {
-                    window.location.href = '/buszy/';
-                } else if (appId === 'railbuddy') {
-                    window.location.href = '/rail-buddy/';
-                }
+                openMergedRailApp(apps[0].id);
             }
         });
+    }
+}
+
+function openMergedRailApp(appId) {
+    if (['railbuszy', 'buszy', 'railbuddy', 'rail-buddy', 'buszy-v20260912', 'railbuddy-v20260912'].includes(appId)) {
+        window.location.href = 'railbuszy/';
     }
 }

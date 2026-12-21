@@ -1,7 +1,7 @@
 /**
  * PWA Migration Cleanup Script
  * Removes old service worker registration and cached data from the single-app era
- * Helps transition users to the new separate apps (Buszy & RailBuddy)
+ * Helps transition users to the merged Railbuszy app
  */
 
 window.addEventListener('load', async () => {
@@ -92,7 +92,7 @@ window.addEventListener('load', async () => {
 });
 
 /**
- * Show banner notifying about new separate apps
+ * Show banner notifying about the merged app
  */
 function showMigrationBanner() {
   const banner = document.createElement('div');
@@ -170,9 +170,9 @@ function showMigrationBanner() {
       }
     </style>
     <h3>🎉 New Updates Available!</h3>
-    <p>Buszy and RailBuddy are now separate apps. Uninstall this one and install the new versions for the best experience.</p>
+    <p>Buszy and RailBuddy have merged into Railbuszy. Open the merged app for bus and rail information.</p>
     <div class="banner-actions">
-      <button class="learn-btn" onclick="window.open('/', '_self')">Learn More</button>
+      <button class="learn-btn" onclick="window.location.href = 'railbuszy/'">Open Railbuszy</button>
       <button class="close-btn" onclick="this.parentElement.parentElement.remove()">Dismiss</button>
     </div>
   `;

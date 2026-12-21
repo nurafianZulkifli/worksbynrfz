@@ -161,12 +161,8 @@
             transition: transform 0.1s ease;
         }
 
-        .app-card--buszy {
+        .app-card--railbuszy {
             background: linear-gradient(84deg, rgba(38, 105, 124, 0.75) 0%, rgba(35, 40, 80, 0.78) 100%);
-        }
-
-        .app-card--railbuddy {
-            background: linear-gradient(58deg, rgba(133, 38, 28, 0.76) 0%, rgba(125, 79, 10, 0.78) 100%);
         }
 
         .app-card--fintrack {
@@ -261,9 +257,9 @@
         @media (min-width: 769px) {
             .apps-grid {
                 display: grid;
-                grid-template-columns: repeat(3, 1fr);
+                grid-template-columns: repeat(2, 1fr);
                 gap: 28px;
-                max-width: 960px;
+                max-width: 720px;
             }
 
             .app-card {
@@ -349,12 +345,8 @@
             color: #4a90e2;
         }
 
-        body.dark-mode .app-card--buszy {
+        body.dark-mode .app-card--railbuszy {
             background: linear-gradient(84deg, rgba(61, 125, 143, 0.68) 0%, rgba(36, 42, 82, 0.78) 100%);
-        }
-
-        body.dark-mode .app-card--railbuddy {
-            background: linear-gradient(58deg, rgba(128, 40, 30, 0.75) 0%, rgba(134, 90, 14, 0.75) 100%);
         }
 
         body.dark-mode .app-card--fintrack {
@@ -459,28 +451,17 @@
 
                     <div class="apps-grid">
                         <!-- app 1 -->
-                        <a href="buszy/index.html" class="app-card app-card--buszy">
+                        <a href="railbuszy/index.html" class="app-card app-card--railbuszy">
                             <div class="app-card-text">
-                                <h3 class="app-name">Buszy</h3>
-                                <p class="app-tagline">Bus Arrival Timings</p>
+                                <h3 class="app-name">RailBuszy</h3>
+                                <p class="app-tagline">Your bus and rail companion</p>
                             </div>
                             <div class="app-card-thumb">
-                                <img src="img/bg-img/buszy-thumb.png" alt="Buszy" class="app-thumbnail">
+                                <img src="img/bg-img/buszy-thumb.png" alt="RailBuszy" class="app-thumbnail">
                             </div>
                         </a>
 
                         <!-- app 2 -->
-                        <a href="rail-buddy/index.html" class="app-card app-card--railbuddy">
-                            <div class="app-card-text">
-                                <h3 class="app-name">RailBuddy</h3>
-                                <p class="app-tagline">Stay on track, always</p>
-                            </div>
-                            <div class="app-card-thumb">
-                                <img src="img/bg-img/railbuddy-thumb.png" alt="RailBuddy" class="app-thumbnail">
-                            </div>
-                        </a>
-
-                        <!-- app 3 -->
                         <a href="fin-track/index.html" class="app-card app-card--fintrack">
                             <div class="app-card-text">
                                 <h3 class="app-name">FinTrack</h3>
@@ -490,18 +471,6 @@
                                 <img src="img/bg-img/fintrack-thumb.png" alt="FinTrack" class="app-thumbnail">
                             </div>
                         </a>
-
-                        <!-- app 4 -->
-                        <!-- <a href="rail-buszy/index.html" class="app-card app-card--buszy">
-                            <div class="app-card-text">
-                                <h3 class="app-name">RailBuszy</h3>
-                                <p class="app-tagline">Your bus and rail companion</p>
-                            </div>
-                            <div class="app-card-thumb">
-                                <img src="img/bg-img/buszy-thumb.png" alt="RailBuszy" class="app-thumbnail">
-                            </div>
-                        </a> -->
-
                     </div>
                 </div>
             </div>

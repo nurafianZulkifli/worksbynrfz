@@ -1,7 +1,7 @@
 {
   "name": "Works By NRFZ",
   "short_name": "NRFZ",
-  "description": "Hub for Buszy and RailBuddy apps",
+  "description": "Hub for RailBuszy and FinTrack apps",
   "start_url": "/",
   "display": "minimal-ui",
   "background_color": "#ffffff",
