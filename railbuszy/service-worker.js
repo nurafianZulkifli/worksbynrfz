@@ -10,7 +10,7 @@ const BASE_PATH = new URL('../', self.registration.scope).pathname;
 
 // Default cache version (fallback if version.json is unavailable)
 let CACHE_VERSION = 'v6.0.6';
-let CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-13`;
+let CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-14`;
 
 // Fetch version from version.json
 async function loadCacheVersion() {
@@ -21,7 +21,7 @@ async function loadCacheVersion() {
       const data = await response.json();
       const version = data.buszy || '4.5.2';
       CACHE_VERSION = `v${version}`;
-      CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-13`;
+      CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-14`;
       console.log('[Buszy SW] Cache version loaded:', CACHE_VERSION);
     }
   } catch (error) {
@@ -56,6 +56,7 @@ const STATIC_ASSETS = [
   APP_PATH + 'css/style-buszy.css?v=20261220-8',
   APP_PATH + 'css/main-page.css',
   APP_PATH + 'css/main-page.css?v=20261220-8',
+  APP_PATH + 'css/main-page.css?v=20261221-2',
   APP_PATH + 'css/where-am-i.css',
   APP_PATH + 'css/ios-safari.css?v=20261220-2',
   APP_PATH + 'css/ios-safari.css?v=20261220-4',
@@ -71,6 +72,9 @@ const STATIC_ASSETS = [
   APP_PATH + 'js/fl-bus.js',
   APP_PATH + 'js/mob-navtabs.js',
   APP_PATH + 'js/mob-navtabs.js?v=20261220-6',
+  APP_PATH + 'js/mob-navtabs.js?v=20261221-2',
+  APP_PATH + 'js/abs.js?v=20261221-2',
+  APP_PATH + 'js/pinned.js?v=20261221-2',
   APP_PATH + 'js/mob-navtabs-tooltip.js',
   APP_PATH + 'js/mob-nav-scroll.js',
   APP_PATH + 'js/haptic.js',

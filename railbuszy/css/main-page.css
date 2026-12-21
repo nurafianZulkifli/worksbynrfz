@@ -1,3 +1,30 @@
+  @media (max-width: 994px) {
+      html:has(body.home-page),
+      body.home-page {
+          overflow: hidden;
+      }
+
+      #home-scroll {
+          position: fixed;
+          inset: 0 0 calc(20px + env(safe-area-inset-bottom, 0px));
+          overflow-x: hidden;
+          overflow-y: auto;
+          overscroll-behavior-y: none;
+          -webkit-overflow-scrolling: touch;
+          background: #f5faff;
+      }
+
+      body.dark-mode #home-scroll {
+          background: #0f222c;
+      }
+
+      #home-scroll .inline-search-view.open {
+          position: fixed;
+          bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+          overflow-y: auto;
+      }
+  }
+
   #cv-bat {
       background-size: 100% 100%;
       background-position: top center;

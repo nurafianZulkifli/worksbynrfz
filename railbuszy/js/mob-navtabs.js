@@ -143,8 +143,12 @@
     var ticking = false;
     var isMobile = window.innerWidth <= 994;
     var viewport = window.visualViewport;
+    var homeScroller = document.getElementById('home-scroll');
 
     function scrollPosition() {
+        if (isMobile && homeScroller) {
+            return Math.max(0, Math.min(homeScroller.scrollTop, homeScroller.scrollHeight - homeScroller.clientHeight));
+        }
         var root = document.scrollingElement || document.documentElement;
         var useVisualViewport = viewport && viewport.scale === 1;
         var position = useVisualViewport ? viewport.pageTop : window.scrollY;
@@ -188,6 +192,7 @@
     }
 
     window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    if (homeScroller) homeScroller.addEventListener('scroll', scheduleUpdate, { passive: true });
     if (viewport) {
         viewport.addEventListener('scroll', scheduleUpdate, { passive: true });
         viewport.addEventListener('resize', scheduleUpdate, { passive: true });

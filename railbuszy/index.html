@@ -37,7 +37,7 @@
     <link rel="stylesheet" href="../css/dark-mode.css">
     <!-- Page Specific Stylesheet -->
     <link rel="stylesheet" href="./css/style-buszy.css?v=20261221-1">
-    <link rel="stylesheet" href="./css/main-page.css?v=20261220-8">
+    <link rel="stylesheet" href="./css/main-page.css?v=20261221-2">
     <link rel="stylesheet" href="./css/ios-safari.css?v=20261220-2">
 
     <!-- Bus Service Tab Styling -->
@@ -51,7 +51,7 @@
 
 </head>
 
-<body>
+<body class="home-page">
     <!-- Apply dark mode before splash renders to avoid flash -->
     <script>
         (function () {
@@ -92,12 +92,12 @@
     <nav class="navbar-container">
         <div class="navbar">
             <!-- Logo -->
-            <a href="./"><img src="./assets/logo.png" alt="logo" class="logo" /></a>
+            <a href="index.html"><img src="assets/logo.png" alt="logo" class="logo"></a>
 
             <!-- Navigation Links -->
             <ul class="navbar-nav" id="navbarNav">
                 <li class="nav-item">
-                    <a href="#" class="nav-link active">
+                    <a href="index.html" class="nav-link active">
                         <i class="fa-sharp fa-regular fa-house"></i>
                         <span>Home</span>
                     </a>
@@ -109,7 +109,7 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="./ann.html" class="nav-link" id="ann-nav-desktop">
+                    <a href="./ann.html" class="nav-link">
                         <i class="fa-regular fa-arrows-rotate"></i>
                         <span>Updates</span>
                         <span class="alerts-indicator-dot"></span>
@@ -145,7 +145,7 @@
                 </a>
             </li>
             <li>
-                <a href="./ann.html" id="ann-nav-mobile">
+                <a href="./ann.html">
                     <span class="icon">
                         <i class="fa-regular fa-arrows-rotate"></i>
                         <span class="alerts-indicator-dot"></span>
@@ -166,6 +166,7 @@
 
     <!------------------------------------------------------------------------ Start of Sections ------------------------------------------------------------------------>
 
+    <main id="home-scroll">
     <!-- Cover Header -->
     <section class="breadcrumb-area-eicw-cover bg-img" id="cv-bat">
         <div class="container">
@@ -519,7 +520,7 @@
 
     <script src="../js/cookies-theme-sync.js"></script>
 
-    <script src="./js/mob-navtabs.js"></script>
+    <script src="./js/mob-navtabs.js?v=20261221-2"></script>
     <script src="./js/transport-mode.js"></script>
 
     <script src="./js/mob-navtabs-tooltip.js"></script>
@@ -595,11 +596,16 @@
     <script>
         let searchReturnScrollY = 0;
 
+        function getHomeScroller() {
+            return window.innerWidth <= 994 ? document.getElementById('home-scroll') : null;
+        }
+
         function scrollSearchPageTo(y) {
-            const root = document.documentElement;
+            const root = getHomeScroller() || document.documentElement;
             const previousBehavior = root.style.scrollBehavior;
             root.style.scrollBehavior = 'auto';
-            window.scrollTo(0, y);
+            if (root === document.documentElement) window.scrollTo(0, y);
+            else root.scrollTo(0, y);
             root.style.scrollBehavior = previousBehavior;
         }
 
@@ -607,7 +613,8 @@
             const searchView = document.getElementById('inline-search-view');
             const searchInput = document.getElementById('inline-search-input');
             if (!searchView || !searchInput) return;
-            searchReturnScrollY = window.scrollY;
+            const scroller = getHomeScroller();
+            searchReturnScrollY = scroller ? scroller.scrollTop : window.scrollY;
             scrollSearchPageTo(0);
             searchView.classList.remove('closing');
             searchView.classList.add('open');
@@ -879,8 +886,8 @@
     </script>
 
     <!-- Include scripts for all three functionalities -->
-    <script src="./js/abs.js"></script>
-    <script src="./js/pinned.js"></script>
+    <script src="./js/abs.js?v=20261221-2"></script>
+    <script src="./js/pinned.js?v=20261221-2"></script>
 
     <script>
         // Dismiss PWA splash screen after page load
@@ -978,7 +985,6 @@
     </script>
 
 
-    <script src="./js/mob-nav-scroll.js"></script>
 </body>
 
 </html>

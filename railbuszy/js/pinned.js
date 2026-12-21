@@ -243,7 +243,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const scrollStep = 10;
         
         function scroll() {
-            window.scrollBy(0, direction * scrollStep);
+            const home = window.innerWidth <= 994 ? document.getElementById('home-scroll') : null;
+            if (home) home.scrollBy(0, direction * scrollStep);
+            else window.scrollBy(0, direction * scrollStep);
             autoScrollLoop = requestAnimationFrame(scroll);
         }
         

@@ -38,6 +38,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const prevButton = document.getElementById('prev-button');
     const nextButton = document.getElementById('next-button');
     const limit = 10;
+    function pageScroller() {
+        return window.innerWidth <= 994 ? document.getElementById('home-scroll') : null;
+    }
     let allBusStops = [];
     let currentDisplayList = []; // Track the current list being displayed (full or filtered)
     let currentPage = 1;
@@ -545,12 +548,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     prevButton.addEventListener('click', (e) => {
         e.preventDefault();
         if (currentPage > 1) {
-            const scrollPos = window.scrollY || document.documentElement.scrollTop;
+            const scrollPos = pageScroller()?.scrollTop ?? (window.scrollY || document.documentElement.scrollTop);
             currentPage--;
             sessionStorage.setItem('absBusPage', currentPage);
             displayBusStops(currentDisplayList, currentPage);
             requestAnimationFrame(() => {
-                window.scrollTo(0, scrollPos);
+                const scroller = pageScroller();
+                if (scroller) scroller.scrollTo(0, scrollPos);
+                else window.scrollTo(0, scrollPos);
             });
         }
     });
@@ -558,12 +563,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     nextButton.addEventListener('click', (e) => {
         e.preventDefault();
         if (currentPage < totalPages) {
-            const scrollPos = window.scrollY || document.documentElement.scrollTop;
+            const scrollPos = pageScroller()?.scrollTop ?? (window.scrollY || document.documentElement.scrollTop);
             currentPage++;
             sessionStorage.setItem('absBusPage', currentPage);
             displayBusStops(currentDisplayList, currentPage);
             requestAnimationFrame(() => {
-                window.scrollTo(0, scrollPos);
+                const scroller = pageScroller();
+                if (scroller) scroller.scrollTo(0, scrollPos);
+                else window.scrollTo(0, scrollPos);
             });
         }
     });

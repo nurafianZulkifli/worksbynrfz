@@ -24,6 +24,11 @@ function createNavigation(useVisualViewport = false, railSection = false, dark =
     const inserted = [];
     const backdropProperties = {};
     const backdrop = { style: { setProperty(name, value) { backdropProperties[name] = value; } } };
+    const scrollerListeners = {};
+    const scroller = options.homeScroller ? {
+        scrollTop: 0, scrollHeight: 1600, clientHeight: 800,
+        addEventListener(type, handler) { (scrollerListeners[type] ||= []).push(handler); }
+    } : null;
     const media = {
         matches: dark,
         addEventListener(type, handler) { (mediaListeners[type] ||= []).push(handler); }
@@ -62,7 +67,7 @@ function createNavigation(useVisualViewport = false, railSection = false, dark =
         querySelector: selector => selector === '.mobile-bottom-nav' ? nav : selector === 'meta[name="color-scheme"]' ? meta : selector === '.mobile-nav-backdrop' && options.backdrop ? backdrop : null,
         querySelectorAll: selector => selector === 'meta[name="theme-color"]' ? [meta]
             : selector === '.navbar-nav a, .mobile-bottom-nav a' ? timingsLinks : [],
-        getElementById: () => null
+        getElementById: id => id === 'home-scroll' ? scroller : null
     };
     const window = {
         location: { pathname: options.pathname || '/railbuszy/' },
@@ -131,6 +136,11 @@ function createNavigation(useVisualViewport = false, railSection = false, dark =
             while (frames.length) frames.shift()();
         },
         setLayoutHeight(height) { window.innerHeight = height; },
+        scrollHome(y) {
+            scroller.scrollTop = y;
+            (scrollerListeners.scroll || []).forEach(handler => handler());
+            while (frames.length) frames.shift()();
+        },
         resize(width) {
             window.innerWidth = width;
             (listeners.resize || []).forEach(handler => handler());
@@ -344,9 +354,23 @@ test('the shared script leaves navigation painting to the shared CSS', () => {
 test('home uses the same navigation assets and fallback markup as Bus Services', () => {
     const home = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     const services = fs.readFileSync(path.join(__dirname, '..', 'abs.html'), 'utf8');
+    const service = fs.readFileSync(path.join(__dirname, '..', 'bus-service.html'), 'utf8');
+    function mobileNav(html) {
+        return html.match(/<nav class="mobile-bottom-nav">([\s\S]*?)<\/nav>/)[1]
+            .replace(/<li class="active">/g, '<li>')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+    assert.equal(mobileNav(home), mobileNav(services));
+    assert.equal(mobileNav(home), mobileNav(service));
+    assert.match(home, /<li class="active">\s*<a href="index\.html">/);
+    assert.match(services, /<li class="active">\s*<a href="\.\/menu\.html">/);
+    assert.doesNotMatch(home, /mob-nav-scroll\.js/);
+    assert.match(service, /style-buszy\.css\?v=20261221-1/);
     for (const asset of ['css/style-buszy.css', 'css/ios-safari.css?v=20261220-2', 'js/mob-navtabs.js', 'buszy-subp.js']) {
         const path = asset === 'css/style-buszy.css' ? `${asset}?v=20261221-1` : asset;
-        assert.ok(home.includes(`"./${path}"`), asset);
+        const homePath = asset === 'js/mob-navtabs.js' ? `${asset}?v=20261221-2` : path;
+        assert.ok(home.includes(`"./${homePath}"`), asset);
         assert.ok(services.includes(`"./${path}"`) || services.includes(`"${path}"`), asset);
     }
     assert.doesNotMatch(home, /<div class="mobile-nav-backdrop"/);
@@ -364,6 +388,26 @@ test('navigation does not change document geometry while scrolling', () => {
             assert.equal(nav.root.scrollHeight, 1600);
         }
     }
+});
+
+test('Home compacts navigation from its own mobile scroll container', () => {
+    const nav = createNavigation(true, false, false, { homeScroller: true });
+    nav.scrollHome(40);
+    assert.equal(nav.isCompact(), true);
+    nav.scrollHome(0);
+    assert.equal(nav.isCompact(), false);
+    nav.resize(1200);
+    nav.scrollHome(100);
+    assert.equal(nav.isCompact(), false);
+});
+
+test('Home clips mobile content above the navigation instead of relying on a gradient', () => {
+    const home = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'main-page.css'), 'utf8');
+    assert.match(home, /<main id="home-scroll">[\s\S]*<section[^>]*id="cv-bat"[\s\S]*<section[^>]*id="pinned"[\s\S]*<\/main>/);
+    assert.match(css, /#home-scroll\s*\{[^}]*position: fixed;[^}]*inset: 0 0 calc\(20px \+ env\(safe-area-inset-bottom, 0px\)\);[^}]*overflow-y: auto;[^}]*background: #f5faff/);
+    assert.match(css, /body\.dark-mode #home-scroll\s*\{\s*background: #0f222c/);
+    assert.match(css, /#home-scroll \.inline-search-view\.open\s*\{[^}]*position: fixed/);
 });
 
 test('home mobile cards match Bus Services instead of layering backdrop filters over the fixed chrome', () => {

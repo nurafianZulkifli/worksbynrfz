@@ -104,8 +104,11 @@ test('home precaches its versioned navigation assets and does not override page 
         assert.ok(home.includes(assetPath), asset);
         assert.ok(info.STATIC_ASSETS.includes(`/railbuszy/${assetPath}`), asset);
     }
-    assert.ok(home.includes('css/main-page.css?v=20261220-8'));
-    assert.ok(info.STATIC_ASSETS.includes('/railbuszy/css/main-page.css?v=20261220-8'));
+    assert.ok(home.includes('css/main-page.css?v=20261221-2'));
+    assert.ok(info.STATIC_ASSETS.includes('/railbuszy/css/main-page.css?v=20261221-2'));
+    for (const asset of ['js/mob-navtabs.js', 'js/abs.js', 'js/pinned.js']) {
+        assert.ok(info.STATIC_ASSETS.includes(`/railbuszy/${asset}?v=20261221-2`), asset);
+    }
     assert.ok(home.includes(`manifest.json?v=${version}`));
     assert.equal(manifest.background_color, '#f5faff');
     assert.equal(manifest.theme_color, undefined);
