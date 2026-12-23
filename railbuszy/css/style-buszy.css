@@ -1656,8 +1656,14 @@ body.dark-mode .alerts-indicator-dot {
         top: calc(32px + env(safe-area-inset-top, 0px));
     }
 
-    body.home-page .cover-search-wrapper {
-        padding-top: calc(130px + env(safe-area-inset-top, 0px));
+    body.home-page #cv-bat .cover-search-wrapper {
+        padding-top: calc(8em + 20px + env(safe-area-inset-top, 0px));
+    }
+
+    @media (max-width: 545px) {
+        body.home-page #cv-bat .cover-search-wrapper {
+            padding-top: calc(4em + 20px + env(safe-area-inset-top, 0px));
+        }
     }
 
     .breadcrumb.breadcrumb-fixed {
