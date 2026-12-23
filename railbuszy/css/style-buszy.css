@@ -1645,7 +1645,19 @@ body.dark-mode .alerts-indicator-dot {
 
     /* Floating breadcrumb only on mobile/tablet */
     .breadcrumb-fixed-placeholder {
-        padding-top: 5em;
+        padding-top: calc(5em + 20px + env(safe-area-inset-top, 0px));
+    }
+
+    #floating-breadcrumb.breadcrumb-fixed {
+        top: calc(20px + env(safe-area-inset-top, 0px));
+    }
+
+    #floating-breadcrumb.breadcrumb-fixed.at-top {
+        top: calc(32px + env(safe-area-inset-top, 0px));
+    }
+
+    body.home-page .cover-search-wrapper {
+        padding-top: calc(130px + env(safe-area-inset-top, 0px));
     }
 
     .breadcrumb.breadcrumb-fixed {

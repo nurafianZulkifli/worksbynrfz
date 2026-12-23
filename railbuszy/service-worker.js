@@ -52,6 +52,7 @@ const STATIC_ASSETS = [
   
   // Buszy styles
   APP_PATH + 'css/style-buszy.css',
+  APP_PATH + 'css/style-buszy.css?v=20261223-1',
   APP_PATH + 'css/style-buszy.css?v=20261222-2',
   APP_PATH + 'css/style-buszy.css?v=20261222-1',
   APP_PATH + 'css/style-buszy.css?v=20261221-3',
