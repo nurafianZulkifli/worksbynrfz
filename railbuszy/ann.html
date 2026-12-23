@@ -30,7 +30,7 @@
     <link rel="stylesheet" href="../css/dark-mode.css">
     <!-- Page Specific Stylesheet -->
     <link rel="stylesheet" href="./css/style-buszy.css">
-    <link rel="stylesheet" href="./css/updates.css">
+    <link rel="stylesheet" href="./css/updates.css?v=20261223-4">
     <link rel="stylesheet" href="./css/ios-safari.css?v=20261220-2">
 
 </head>
@@ -136,8 +136,7 @@
                             </ol>
                         </nav>
                         <div class="page-title-wrapper">
-                            <div
-                                style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; align-items: flex-start;">
+                            <div class="ann-alerts-header">
                                 <div>
                                     <h1 class="page-title" id="filter-title">Bus Service Alerts</h1>
                                     <!-- Tab buttons -->
@@ -156,9 +155,9 @@
                                         </button>
                                     </div>
                                 </div>
-                                <div
-                                    style="display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem;">
-                                    <div id="alerts-last-updated-top" style="font-size: 0.85rem; color: #666;"></div>
+                                <div class="ann-alerts-actions">
+                                    <div id="alerts-last-updated-top" class="ann-alerts-timestamp"></div>
+                                    <div id="train-alerts-last-updated" class="ann-alerts-timestamp" style="display: none;"></div>
                                     <button id="mark-as-read-btn" class="btn btn-mar badges-btn"
                                         style="margin: 0; cursor: pointer; display: none;">
                                         <i class="fa-regular fa-check"></i> Mark as Read
@@ -209,7 +208,7 @@
             </div>
 
             <div id="train-alerts-content-section" class="tab-content-section">
-                <div class="list-group" id="train-alerts-content" aria-live="polite">
+                <div class="list-group" id="train-alerts-content" aria-live="polite" aria-busy="false">
                     <p class="train-alert-status">Select Train Alerts to load current service alerts.</p>
                 </div>
             </div>
@@ -250,12 +249,11 @@
 
     <script src="../js/announcements.js"></script>
 
-    <script src="js/ann.js?v=20261223-2"></script>
-    <script src="js/train-alerts.js"></script>
+    <script src="js/ann.js?v=20261223-4"></script>
+    <script src="js/alerts-indicator.js?v=20261223-3"></script>
+    <script src="js/train-alerts.js?v=20261223-3"></script>
 
     <script src="js/ann-indicator.js"></script>
-
-    <script src="js/alerts-indicator.js"></script>
 
     <script src="js/bs-alerts.js?v=20261223-2"></script>
 

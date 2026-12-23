@@ -99,8 +99,12 @@ async function fetchAlertsData(controller) {
     }
 }
 
-function fetchAndUpdateAlerts() {
-    if (busAlertsRequest) return busAlertsRequest.promise;
+function fetchAndUpdateAlerts(forceRefresh = false) {
+    if (busAlertsRequest) {
+        if (!forceRefresh) return busAlertsRequest.promise;
+        if (busAlertsRequest.controller) busAlertsRequest.controller.abort();
+        busAlertsRequest = null;
+    }
 
     const request = {
         controller: typeof AbortController === 'function' ? new AbortController() : null
@@ -156,12 +160,8 @@ function startBusAlertsRefresh() {
 }
 
 function resumeBusAlerts() {
-    if (busAlertsRequest) {
-        if (busAlertsRequest.controller) busAlertsRequest.controller.abort();
-        busAlertsRequest = null;
-    }
     startBusAlertsRefresh();
-    fetchAndUpdateAlerts();
+    fetchAndUpdateAlerts(true);
 }
 
 document.addEventListener('DOMContentLoaded', function () {

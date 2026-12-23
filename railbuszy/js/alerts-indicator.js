@@ -8,6 +8,31 @@ const ALERTS_CACHE_TTL = 60 * 1000;
 const ALERTS_API_URL = 'https://bat-lta-9eb7bbf231a2.herokuapp.com/train-service-alerts';
 let _alertsFetchInProgress = false; // Debounce flag to prevent simultaneous requests
 
+const TRAIN_ALERT_LINES = [
+    { code: 'NSL', name: 'North-South Line', caplet: 'NSL', pattern: /\b(?:North[- ]South Line|NSL)\b/i },
+    { code: 'EWL', name: 'East-West Line', caplet: 'EWL', pattern: /\b(?:East[- ]West Line|EWL)\b/i },
+    { code: 'NEL', name: 'North East Line', caplet: 'NEL', pattern: /\b(?:North[- ]East Line|NEL)\b/i },
+    { code: 'CCL', name: 'Circle Line', caplet: 'CCL', pattern: /\b(?:Circle Line|CCL)\b/i },
+    { code: 'DTL', name: 'Downtown Line', caplet: 'DTL', pattern: /\b(?:Downtown Line|DTL)\b/i },
+    { code: 'TEL', name: 'Thomson-East Coast Line', caplet: 'TEL', pattern: /\b(?:Thomson[- ]East Coast Line|TEL)\b/i },
+    { code: 'BPLRT', name: 'Bukit Panjang LRT', caplet: 'BP', pattern: /\b(?:Bukit Panjang LRT|BPLRT|BP)\b/i },
+    { code: 'SKLRT', name: 'Sengkang LRT', caplet: 'SK', pattern: /\b(?:Sengkang LRT|SKLRT|SK)\b/i },
+    { code: 'PGLRT', name: 'Punggol LRT', caplet: 'PG', pattern: /\b(?:Punggol LRT|PGLRT|PG)\b/i }
+];
+
+function getTrainAlertLines(message, alert) {
+    const text = String(message || '');
+    const segments = Array.isArray(alert?.AffectedSegments) ? alert.AffectedSegments : [];
+    return TRAIN_ALERT_LINES.filter(line => line.pattern.test(text) || segments.some(segment => {
+        const value = String(segment?.Line || '');
+        return value.toUpperCase() === line.code || value.toUpperCase() === line.caplet || value.toLowerCase() === line.name.toLowerCase();
+    }));
+}
+
+function getTrainAlertSeverity(message) {
+    return /major/i.test(message) ? 'major' : /minor/i.test(message) ? 'minor' : 'info';
+}
+
 function applyAlertsDots(hasActive) {
     const dots = document.querySelectorAll('.alerts-indicator-dot');
     dots.forEach(dot => {
@@ -42,7 +67,10 @@ function hasTrainServiceAlerts(data) {
     return alerts.some(alert => {
         if (Number(alert.Status) !== 1 && Number(alert.Status) !== 2) return false;
         const messages = Array.isArray(alert.Message) ? alert.Message : alert.Message ? [alert.Message] : [];
-        return messages.some(message => String(typeof message === 'string' ? message : message?.Content || '').trim());
+        return messages.some(message => {
+            const text = String(typeof message === 'string' ? message : message?.Content || '').trim();
+            return text && getTrainAlertLines(text, alert).length > 0;
+        });
     });
 }
 

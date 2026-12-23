@@ -224,6 +224,7 @@ if (document.readyState === 'loading') {
             const pageTitle = document.getElementById('filter-title');
             const markAsReadBtn = document.getElementById('mark-as-read-btn');
             const alertsLastUpdatedTop = document.getElementById('alerts-last-updated-top');
+            const trainAlertsLastUpdated = document.getElementById('train-alerts-last-updated');
 
             tabButtons.forEach(button => {
                 button.addEventListener('click', function () {
@@ -238,27 +239,28 @@ if (document.readyState === 'loading') {
                     // Add active class to clicked button
                     this.classList.add('active');
 
+                    if (tabName !== 'train-alerts') document.dispatchEvent(new Event('buszy:train-alerts-deselected'));
+                    if (alertsLastUpdatedTop) alertsLastUpdatedTop.style.display = tabName === 'alerts' ? 'block' : 'none';
+                    if (trainAlertsLastUpdated) trainAlertsLastUpdated.style.display = tabName === 'train-alerts' ? 'block' : 'none';
+
                     // Update page title and mark-as-read button visibility
                     if (tabName === 'announcements') {
                         document.getElementById('announcements-content').classList.add('active');
                         if (pageTitle) pageTitle.textContent = 'Announcements';
                         document.title = 'Announcements | Buszy';
                         if (markAsReadBtn) markAsReadBtn.style.display = 'block';
-                        if (alertsLastUpdatedTop) alertsLastUpdatedTop.style.display = 'none';
                     } else if (tabName === 'alerts') {
                         document.getElementById('alerts-content-section').classList.add('active');
                         if (pageTitle) pageTitle.textContent = 'Bus Service Alerts';
                         document.title = 'Bus Service Alerts | Buszy';
                         if (markAsReadBtn) markAsReadBtn.style.display = 'none';
-                        if (alertsLastUpdatedTop) alertsLastUpdatedTop.style.display = 'block';
                         // Refresh alerts through the shared loader when the tab is opened.
-                        fetchAndUpdateAlerts();
+                        fetchAndUpdateAlerts(true);
                     } else if (tabName === 'train-alerts') {
                         document.getElementById('train-alerts-content-section').classList.add('active');
                         if (pageTitle) pageTitle.textContent = 'Train Service Alerts';
                         document.title = 'Train Service Alerts | Buszy';
                         if (markAsReadBtn) markAsReadBtn.style.display = 'none';
-                        if (alertsLastUpdatedTop) alertsLastUpdatedTop.style.display = 'none';
                         document.dispatchEvent(new Event('buszy:train-alerts-selected'));
                     }
                 });

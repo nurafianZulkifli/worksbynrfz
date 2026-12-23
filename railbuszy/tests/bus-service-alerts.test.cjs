@@ -197,6 +197,22 @@ test('resuming aborts a stale request and ignores its late response', async () =
     assert.equal(app.requests.length, 3);
 });
 
+test('pressing Alerts forces a new request even if the previous one is stalled', async () => {
+    const app = setup();
+    app.ready();
+    app.context.fetchAndUpdateAlerts(true);
+    assert.equal(app.requests.length, 2);
+    assert.equal(app.requests[0].settings.signal.aborted, true);
+    app.requests[1].resolve(response({ value: alert(bus) }));
+    await flush();
+    assert.match(app.content.children[0].innerHTML, /data-service-code="2B"/);
+    app.requests[0].resolve(response({ value: [] }));
+    await flush();
+    assert.match(app.content.children[0].innerHTML, /data-service-code="2B"/);
+    const tabs = fs.readFileSync(path.join(root, 'js', 'ann.js'), 'utf8');
+    assert.match(tabs, /fetchAndUpdateAlerts\(true\)/);
+});
+
 test('an in-memory snapshot survives a failed refresh when storage is unavailable', async () => {
     const app = setup({ fetch: async (request, count) => count === 1 ? response({ value: alert(bus) }) : { ok: false, status: 503 } });
     app.ready();

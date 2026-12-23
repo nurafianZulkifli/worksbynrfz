@@ -103,6 +103,43 @@ body.dark-mode .error-message {
 }
 
 /* Tab Styles */
+.page-title-wrapper .ann-alerts-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start !important;
+    gap: 1rem;
+}
+
+.ann-alerts-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+    justify-self: end;
+    text-align: right;
+}
+
+.ann-alerts-timestamp {
+    color: #666;
+    font-size: 0.85rem;
+    text-align: right;
+}
+
+body.dark-mode .ann-alerts-timestamp {
+    color: #b7cbd4;
+}
+
+@media (max-width: 768px) {
+    .page-title-wrapper .ann-alerts-header {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ann-alerts-actions {
+        justify-content: flex-end;
+        justify-self: stretch;
+    }
+}
+
 .ann-alerts-tabs {
     display: flex;
     flex-wrap: wrap;
@@ -172,9 +209,38 @@ body.dark-mode .tab-button.active {
 }
 
 .train-service-alert-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
     margin-bottom: 0.5rem;
     color: #102e4c;
     font-weight: 800;
+}
+
+.train-service-alert-caplet {
+    width: 42px;
+    height: auto;
+}
+
+.train-service-alert-severity {
+    display: inline-block;
+    margin-bottom: 0.5rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 14px;
+    background: #cabfa4;
+    color: #000;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.train-service-alert-major .train-service-alert-severity {
+    background: #e53935;
+    color: #fff;
+}
+
+.train-service-alert-minor .train-service-alert-severity {
+    background: #ffb300;
+    color: #000;
 }
 
 .train-service-alert-message {
@@ -182,9 +248,19 @@ body.dark-mode .tab-button.active {
     white-space: pre-line;
 }
 
+.train-service-alert-message a {
+    color: inherit;
+    text-decoration: underline;
+}
+
 .train-service-alert time {
     color: #69808e;
     font-size: 0.8rem;
+}
+
+#train-alerts-content > .alerts-retry {
+    display: block;
+    margin: 0 auto;
 }
 
 body.dark-mode .train-service-alert-heading {
