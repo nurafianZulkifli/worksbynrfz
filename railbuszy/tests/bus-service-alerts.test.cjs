@@ -130,7 +130,7 @@ test('HTTP and invalid responses show an actionable error instead of no alerts',
         const app = setup({ fetch: async () => badResponse });
         app.ready();
         await flush();
-        assert.match(app.content.innerHTML, /Failed to load alerts/);
+        assert.match(app.content.querySelector('span').textContent, /Failed to load alerts/);
         assert.equal(app.content.querySelector('button').textContent, '');
         assert.equal(app.content.attributes['aria-busy'], 'false');
         assert.equal(app.stored.has(cacheKey), false);
@@ -145,7 +145,7 @@ test('a stalled request times out and retry can recover even without AbortContro
     assert.match(app.content.innerHTML, /Loading Alerts/);
     app.advance(1);
     await flush();
-    assert.match(app.content.innerHTML, /Failed to load alerts/);
+    assert.match(app.content.querySelector('span').textContent, /Failed to load alerts/);
     assert.equal(app.content.attributes['aria-busy'], 'false');
     const button = app.content.querySelector('button');
     button.handlers.click({ currentTarget: button });
@@ -164,7 +164,7 @@ test('a stalled response body also times out and aborts the request', async () =
     app.advance(15000);
     await flush();
     assert.equal(app.requests[0].settings.signal.aborted, true);
-    assert.match(app.content.innerHTML, /Failed to load alerts/);
+    assert.match(app.content.querySelector('span').textContent, /Failed to load alerts/);
 });
 
 test('cached alerts appear immediately and remain visible when a refresh fails', async () => {
@@ -195,6 +195,17 @@ test('resuming aborts a stale request and ignores its late response', async () =
     assert.match(app.content.innerHTML, /No alerts at the moment/);
     app.windowEvents.pageshow[0]({ persisted: true });
     assert.equal(app.requests.length, 3);
+});
+
+test('an in-memory snapshot survives a failed refresh when storage is unavailable', async () => {
+    const app = setup({ fetch: async (request, count) => count === 1 ? response({ value: alert(bus) }) : { ok: false, status: 503 } });
+    app.ready();
+    await flush();
+    app.context.localStorage.setItem = () => { throw new Error('Storage unavailable'); };
+    app.context.localStorage.getItem = () => { throw new Error('Storage unavailable'); };
+    await app.context.fetchAndUpdateAlerts();
+    assert.match(app.content.children[0].innerHTML, /data-service-code="2B"/);
+    assert.match(app.updated.textContent, /^Saved alerts from:/);
 });
 
 test('updates page uses the dedicated loader and the service worker precaches it', () => {

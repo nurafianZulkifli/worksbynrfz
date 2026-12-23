@@ -19,6 +19,7 @@ const BUS_ALERTS_TIMEOUT = 15000;
 const BUS_ALERTS_REFRESH_INTERVAL = 5 * 60 * 1000;
 let busAlertsRequest = null;
 let busAlertsRefreshIntervalId = null;
+let busAlertsSnapshot = null;
 
 function getAlertRecords(data) {
     if (Array.isArray(data)) return data;
@@ -70,7 +71,8 @@ function readCachedAlerts() {
 function updateAlertsLastUpdated(timestamp, cached = false) {
     const updated = document.getElementById('alerts-last-updated-top') || document.getElementById('alerts-last-updated');
     if (!updated) return;
-    updated.textContent = timestamp ? `${cached ? 'Saved alerts from' : 'Last updated'}: ${new Date(timestamp).toLocaleString()}` : '';
+    updated.textContent = timestamp ? `${cached ? 'Saved alerts from' : 'Last updated'}: ${new Date(timestamp).toLocaleString()}`
+        : cached ? 'Showing saved alerts' : '';
 }
 
 async function fetchAlertsData(controller) {
@@ -114,6 +116,7 @@ function fetchAndUpdateAlerts() {
             const timestamp = Date.now();
             const hasActive = getBusAlerts(data).length > 0 || hasTrainServiceAlerts(getAlertRecords(data));
             processAlertsData(data);
+            busAlertsSnapshot = { data, timestamp };
             try {
                 localStorage.setItem(ALERTS_API_DATA_KEY, JSON.stringify(data));
                 localStorage.setItem(ALERTS_API_UPDATED_KEY, String(timestamp));
@@ -127,7 +130,7 @@ function fetchAndUpdateAlerts() {
         } catch (error) {
             if (busAlertsRequest !== request) return;
             console.error('Error fetching bus service alerts:', error);
-            const cached = readCachedAlerts();
+            const cached = busAlertsSnapshot || readCachedAlerts();
             if (cached) {
                 processAlertsData(cached.data);
                 updateAlertsLastUpdated(cached.timestamp, true);
@@ -177,6 +180,7 @@ document.addEventListener('DOMContentLoaded', function () {
     
     const cached = readCachedAlerts();
     if (cached) {
+        busAlertsSnapshot = cached;
         processAlertsData(cached.data);
         updateAlertsLastUpdated(cached.timestamp, true);
     }
