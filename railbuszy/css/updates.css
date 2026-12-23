@@ -83,6 +83,15 @@ body.dark-mode .error-message {
     cursor: default !important;
 }
 
+.alerts-retry {
+    border: 0;
+    border-radius: 16px;
+    padding: 0.3em 0.8em;
+    background: #1f84a2;
+    color: #fff;
+    cursor: pointer;
+}
+
 @media (max-width: 450px) {
     .btn-mar {
         width: auto;

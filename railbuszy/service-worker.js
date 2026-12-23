@@ -77,6 +77,8 @@ const STATIC_ASSETS = [
   APP_PATH + 'js/settings.js',
   APP_PATH + 'js/abs.js',
   APP_PATH + 'js/ann.js',
+  APP_PATH + 'js/ann.js?v=20261223-2',
+  APP_PATH + 'js/bs-alerts.js?v=20261223-2',
   APP_PATH + 'js/art.js',
   APP_PATH + 'js/shared-arrivals.js',
   APP_PATH + 'js/fl-bus.js',

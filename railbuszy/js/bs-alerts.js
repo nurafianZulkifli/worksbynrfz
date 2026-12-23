@@ -13,58 +13,152 @@ function linkify(text) {
     return linked.replace(/\n/g, '<br>');
 }
 
-// Cache constants (moved to global scope for periodic refresh)
-// Note: ALERTS_CACHE_KEY, ALERTS_CACHE_TTL, ALERTS_REFRESH_INTERVAL, and alertsRefreshIntervalId
-// are declared in alerts-indicator.js to avoid duplicate declarations
 const ALERTS_API_DATA_KEY = 'buszy_alerts_api_data';
-let alertsFetchInProgress = false; // Debounce flag
+const ALERTS_API_UPDATED_KEY = 'buszy_alerts_api_updated';
+const BUS_ALERTS_TIMEOUT = 15000;
+const BUS_ALERTS_REFRESH_INTERVAL = 5 * 60 * 1000;
+let busAlertsRequest = null;
+let busAlertsRefreshIntervalId = null;
 
-function fetchAndUpdateAlerts(forceRefresh = false) {
-    // Skip if already fetching
-    if (alertsFetchInProgress) return;
-    
-    alertsFetchInProgress = true;
-
-    fetch('https://bat-lta-9eb7bbf231a2.herokuapp.com/train-service-alerts', {
-        cache: 'no-store'
-    })
-        .then(r => r.json())
-        .then(data => {
-            // Always update cache and display with fresh data
-            const alertRecords = Array.isArray(data.value) ? data.value : (data.value ? [data.value] : []);
-            const hasActive = alertRecords.some(alert => {
-                const messages = Array.isArray(alert.Message) ? alert.Message : [alert.Message];
-                return messages.some(message => String(message?.Content || '').trim().length > 0);
-            });
-            localStorage.setItem(ALERTS_CACHE_KEY, JSON.stringify({ ts: Date.now(), hasActive }));
-            localStorage.setItem(ALERTS_API_DATA_KEY, JSON.stringify(data));
-            
-            // Always refresh display to ensure accuracy
-            processAlertsData(data);
-        })
-        .catch(err => {
-            console.error('Error fetching alerts:', err);
-            // Only show error if we didn't have cached data to fall back on
-            const hasCache = JSON.parse(localStorage.getItem(ALERTS_API_DATA_KEY) || 'null') !== null;
-            if (!hasCache) {
-                showErrorMessage('Failed to load alerts. Please try again later.');
-            }
-        })
-        .finally(() => {
-            alertsFetchInProgress = false;
-        });
+function getAlertRecords(data) {
+    if (Array.isArray(data)) return data;
+    const records = data?.value ?? data?.data;
+    if (records === null || records === undefined) {
+        if (data && typeof data === 'object' && ('value' in data || 'data' in data)) return [];
+    }
+    if (Array.isArray(records)) return records;
+    if (records && typeof records === 'object' && ('Status' in records || 'Message' in records)) return [records];
+    if (data && typeof data === 'object' && ('Status' in data || 'Message' in data)) return [data];
+    throw new Error('Invalid service alerts response');
 }
 
-function startPeriodicAlertsRefresh() {
-    // Clear any existing interval
-    if (alertsRefreshIntervalId !== null) clearInterval(alertsRefreshIntervalId);
-    
-    // Set up periodic refresh every 5 minutes
-    alertsRefreshIntervalId = setInterval(() => {
-        // Skip refresh if page is hidden (battery optimization)
+function getAlertMessages(alert) {
+    const messages = Array.isArray(alert?.Message) ? alert.Message : alert?.Message ? [alert.Message] : [];
+    return messages.map(message => ({
+        content: typeof message === 'string' ? message : String(message?.Content || ''),
+        createdDate: typeof message === 'object' && message ? message.CreatedDate : ''
+    })).filter(message => message.content.trim());
+}
+
+function getBusAlerts(data) {
+    const busAlerts = [];
+    getAlertRecords(data).forEach(alert => {
+        getAlertMessages(alert).forEach(message => {
+            const text = message.content.toLowerCase();
+            if (text.includes('bus service') && (text.includes('affected') || text.includes('diverted') || text.includes('delayed'))) {
+                busAlerts.push({ content: message.content, status: alert.Status, createdDate: message.createdDate });
+            }
+        });
+    });
+    return busAlerts;
+}
+
+function readCachedAlerts() {
+    try {
+        const raw = localStorage.getItem(ALERTS_API_DATA_KEY) || localStorage.getItem('buszy_ann_alerts_data');
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        getAlertRecords(data);
+        const timestamp = Number(localStorage.getItem(ALERTS_API_UPDATED_KEY));
+        return { data, timestamp: timestamp > 0 ? timestamp : null };
+    } catch (error) {
+        console.warn('Unable to read cached bus service alerts:', error);
+        return null;
+    }
+}
+
+function updateAlertsLastUpdated(timestamp, cached = false) {
+    const updated = document.getElementById('alerts-last-updated-top') || document.getElementById('alerts-last-updated');
+    if (!updated) return;
+    updated.textContent = timestamp ? `${cached ? 'Saved alerts from' : 'Last updated'}: ${new Date(timestamp).toLocaleString()}` : '';
+}
+
+async function fetchAlertsData(controller) {
+    let timer;
+    const timeout = new Promise((resolve, reject) => {
+        timer = setTimeout(() => {
+            reject(new Error('Bus service alerts request timed out'));
+            if (controller) controller.abort();
+        }, BUS_ALERTS_TIMEOUT);
+    });
+    try {
+        const options = { cache: 'no-store' };
+        if (controller) options.signal = controller.signal;
+        const response = await Promise.race([
+            fetch('https://bat-lta-9eb7bbf231a2.herokuapp.com/train-service-alerts', options),
+            timeout
+        ]);
+        if (!response.ok) throw new Error(`Bus service alerts request failed: ${response.status}`);
+        const data = await Promise.race([response.json(), timeout]);
+        getAlertRecords(data);
+        return data;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+function fetchAndUpdateAlerts() {
+    if (busAlertsRequest) return busAlertsRequest.promise;
+
+    const request = {
+        controller: typeof AbortController === 'function' ? new AbortController() : null
+    };
+    busAlertsRequest = request;
+    const content = document.getElementById('alerts-content');
+    if (content) content.setAttribute('aria-busy', 'true');
+
+    request.promise = (async () => {
+        try {
+            const data = await fetchAlertsData(request.controller);
+            if (busAlertsRequest !== request) return;
+            const timestamp = Date.now();
+            const hasActive = getBusAlerts(data).length > 0 || hasTrainServiceAlerts(getAlertRecords(data));
+            processAlertsData(data);
+            try {
+                localStorage.setItem(ALERTS_API_DATA_KEY, JSON.stringify(data));
+                localStorage.setItem(ALERTS_API_UPDATED_KEY, String(timestamp));
+                localStorage.setItem(ALERTS_CACHE_KEY, JSON.stringify({ ts: timestamp, hasActive }));
+                localStorage.setItem(ALERTS_HAS_ACTIVE_KEY, String(hasActive));
+            } catch (error) {
+                console.warn('Unable to cache bus service alerts:', error);
+            }
+            applyAlertsDots(hasActive);
+            updateAlertsLastUpdated(timestamp);
+        } catch (error) {
+            if (busAlertsRequest !== request) return;
+            console.error('Error fetching bus service alerts:', error);
+            const cached = readCachedAlerts();
+            if (cached) {
+                processAlertsData(cached.data);
+                updateAlertsLastUpdated(cached.timestamp, true);
+            } else {
+                showErrorMessage('Failed to load alerts. Please try again later.');
+            }
+        } finally {
+            if (busAlertsRequest === request) {
+                busAlertsRequest = null;
+                if (content) content.setAttribute('aria-busy', 'false');
+            }
+        }
+    })();
+    return request.promise;
+}
+
+function startBusAlertsRefresh() {
+    if (busAlertsRefreshIntervalId !== null) clearInterval(busAlertsRefreshIntervalId);
+    busAlertsRefreshIntervalId = setInterval(() => {
         if (document.hidden) return;
         fetchAndUpdateAlerts();
-    }, ALERTS_REFRESH_INTERVAL);
+    }, BUS_ALERTS_REFRESH_INTERVAL);
+}
+
+function resumeBusAlerts() {
+    if (busAlertsRequest) {
+        if (busAlertsRequest.controller) busAlertsRequest.controller.abort();
+        busAlertsRequest = null;
+    }
+    startBusAlertsRefresh();
+    fetchAndUpdateAlerts();
 }
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -81,37 +175,27 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }, true);
     
-    // Show last updated time
-    const now = new Date();
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    let hours = now.getHours();
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    hours = hours % 12;
-    hours = hours ? hours : 12;
-    const mins = now.getMinutes().toString().padStart(2, '0');
-    const formatted = `Last updated: ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()} ${hours}:${mins} ${ampm}`;
-    const updatedDiv = document.querySelector('#alerts-last-updated');
-    if (updatedDiv) updatedDiv.textContent = formatted;
+    const cached = readCachedAlerts();
+    if (cached) {
+        processAlertsData(cached.data);
+        updateAlertsLastUpdated(cached.timestamp, true);
+    }
 
-    // Initial fetch
     fetchAndUpdateAlerts();
-    
-    // Start periodic refresh
-    startPeriodicAlertsRefresh();
+    startBusAlertsRefresh();
 });
 
-// Pause/resume refresh based on page visibility
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-        // Page is hidden — can stop checking
-        if (alertsRefreshIntervalId !== null) {
-            clearInterval(alertsRefreshIntervalId);
-            alertsRefreshIntervalId = null;
-        }
+        if (busAlertsRefreshIntervalId !== null) clearInterval(busAlertsRefreshIntervalId);
+        busAlertsRefreshIntervalId = null;
     } else {
-        // Page is visible — restart refresh interval
-        startPeriodicAlertsRefresh();
+        resumeBusAlerts();
     }
+});
+
+window.addEventListener('pageshow', event => {
+    if (event.persisted) resumeBusAlerts();
 });
 
 function extractBusServiceCodes(text) {
@@ -139,16 +223,8 @@ function displayAlerts(alerts) {
     const content = document.getElementById('alerts-content');
     content.innerHTML = '';
 
-    alerts.forEach((alert, index) => {
+    alerts.forEach(alert => {
         const linkedContent = linkify(alert.content);
-        const alertDate = new Date(alert.createdDate);
-
-        // Format time as HH:MM
-        let hours = alertDate.getHours();
-        const mins = alertDate.getMinutes().toString().padStart(2, '0');
-        hours = hours.toString().padStart(2, '0');
-        const timeStr = `${hours}:${mins}`;
-
         const codes = extractBusServiceCodes(alert.content);
         let codesHTML = '';
         if (codes.length > 0) {
@@ -179,41 +255,17 @@ function showNoAlerts() {
 
 function showErrorMessage(message) {
     const content = document.getElementById('alerts-content');
-    content.innerHTML = `<div class="error-message" ><i class="fa-regular fa-exclamation-circle"></i> ${message}</div>`;
+    content.innerHTML = '<div class="error-message"><i class="fa-regular fa-exclamation-circle"></i><span></span><button type="button" class="alerts-retry">Retry</button></div>';
+    content.querySelector('span').textContent = message;
+    content.querySelector('button').addEventListener('click', event => {
+        event.currentTarget.disabled = true;
+        event.currentTarget.textContent = 'Retrying...';
+        fetchAndUpdateAlerts();
+    });
 }
 
 function processAlertsData(data) {
-    if (!data || !data.value) {
-        showNoAlerts();
-        return;
-    }
-
-    // Support both array and object for value
-    let alerts = [];
-    if (Array.isArray(data.value)) {
-        alerts = data.value;
-    } else if (typeof data.value === 'object') {
-        alerts = [data.value];
-    }
-
-    // Filter for bus service alerts only (those containing "Due to... bus services... are affected")
-    let busAlerts = [];
-    alerts.forEach(alert => {
-        if (alert.Message && Array.isArray(alert.Message)) {
-            alert.Message.forEach(messageObj => {
-                const msg = messageObj.Content || '';
-                // Check if message contains "bus services" or "bus service" and mentions being affected
-                const msgLower = msg.toLowerCase();
-                if (msgLower.includes('bus service') && (msgLower.includes('affected') || msgLower.includes('diverted') || msgLower.includes('delayed'))) {
-                    busAlerts.push({
-                        content: msg,
-                        status: alert.Status,
-                        createdDate: messageObj.CreatedDate
-                    });
-                }
-            });
-        }
-    });
+    const busAlerts = getBusAlerts(data);
 
     if (busAlerts.length === 0) {
         showNoAlerts();
