@@ -7,9 +7,10 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="google-site-verification" content="57TuruPNu5wqSSia_cUehl5t9Gh1AbxrHNPcMiFx-aQ" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover">
-    <meta name="color-scheme" content="light">
+    <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#f5faff" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0f222c" media="(prefers-color-scheme: dark)">
+    <script src="./js/browser-theme.js"></script>
     <title>Arrival Timings | Buszy</title>
     <meta content="" name="description">
     <meta content="" name="keywords">
@@ -32,7 +33,7 @@
     <link rel="stylesheet" href="./css/art.css">
 
     <link crossorigin href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet" />
-    <link rel="stylesheet" href="./css/ios-safari.css?v=20261220-2">
+    <link rel="stylesheet" href="./css/ios-safari.css?v=20261225-1">
     <script crossorigin src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
     </script>
 
@@ -242,7 +243,9 @@
             <!-- Responsive Cards -->
             <div class="row" id="bus-arrivals-container">
                 <div class="col-12 text-center">
-                    <p id="loading-message" style="display: flex; align-items: center; justify-content: center;">
+                    <p id="loading-message" role="status">
+                        <span class="loader" aria-hidden="true"></span>
+                        <span id="arrival-loading-text">Loading Bus Arrival Data...</span>
                     </p>
                 </div>
             </div>

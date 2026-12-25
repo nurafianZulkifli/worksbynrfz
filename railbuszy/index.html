@@ -7,7 +7,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="google-site-verification" content="57TuruPNu5wqSSia_cUehl5t9Gh1AbxrHNPcMiFx-aQ" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover">
-    <meta name="color-scheme" content="light">
+    <meta name="color-scheme" content="light dark">
     <title>Pinned Bus Stops | Railbuszy</title>
     <meta property="og:image" content="https://i.imgur.com/i8n9KYs.png" />
     <meta name="description" content="Real-time bus timings, alerts, and pinned bus stops for Singapore buses">
@@ -17,6 +17,7 @@
     <meta name="apple-mobile-web-app-title" content="Railbuszy">
     <meta name="theme-color" content="#f5faff" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0f222c" media="(prefers-color-scheme: dark)">
+    <script src="./js/browser-theme.js"></script>
 
     <link rel="manifest" href="./manifest.json?v=20261222-1">
     <link rel="icon" href="./assets/logo.png?v=20261222-1" type="image/png">
@@ -38,7 +39,7 @@
     <!-- Page Specific Stylesheet -->
     <link rel="stylesheet" href="./css/style-buszy.css?v=20261223-1">
     <link rel="stylesheet" href="./css/main-page.css?v=20261222-3">
-    <link rel="stylesheet" href="./css/ios-safari.css?v=20261220-2">
+    <link rel="stylesheet" href="./css/ios-safari.css?v=20261225-1">
 
     <!-- Bus Service Tab Styling -->
     <style>
@@ -52,28 +53,6 @@
 </head>
 
 <body class="home-page">
-    <!-- Apply dark mode before splash renders to avoid flash -->
-    <script>
-        (function () {
-            var pref = localStorage.getItem('theme-preference') || 'system';
-            var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-            var mode = isDark ? 'dark' : 'light';
-            document.documentElement.style.colorScheme = mode;
-            document.documentElement.classList.toggle('dark-mode', isDark);
-            document.documentElement.classList.toggle('light-mode', !isDark);
-            document.body.style.colorScheme = mode;
-            var colorMeta = document.querySelector('meta[name="color-scheme"]');
-            if (colorMeta) colorMeta.setAttribute('content', mode);
-            document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
-                meta.removeAttribute('media');
-                meta.setAttribute('content', isDark ? '#0f222c' : '#f5faff');
-            });
-            var statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-            if (statusMeta) statusMeta.setAttribute('content', isDark ? 'black-translucent' : 'default');
-            if (isDark) document.body.classList.add('dark-mode');
-        })();
-    </script>
-
     <!-- PWA Splash Screen: only show on fresh launch -->
     <script>
         if (sessionStorage.getItem('splashShown')) {

@@ -96,3 +96,60 @@ test('the loader renders the supplied animation and remains visible in light and
         await browser.close();
     }
 });
+
+test('arrival loading keeps dots clear of the text and stops rotating after arrivals replace it', async () => {
+    const vm = require('node:vm');
+    const puppeteer = require('puppeteer');
+    const $ = cheerio.load(fs.readFileSync(appFile('art.html'), 'utf8'));
+    const markup = $('#loading-message').prop('outerHTML');
+    assert.equal($('#loading-message').attr('role'), 'status');
+    assert.equal($('#loading-message .loader').attr('aria-hidden'), 'true');
+    assert.equal($('#arrival-loading-text').text(), 'Loading Bus Arrival Data...');
+
+    const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+    try {
+        const page = await browser.newPage();
+        await page.setContent(`<div style="width:360px">${markup}</div>`);
+        await page.addStyleTag({ content: fs.readFileSync(appFile('css/style-buszy.css'), 'utf8') });
+        await page.addStyleTag({ content: fs.readFileSync(appFile('css/art.css'), 'utf8') });
+        const spacing = await page.$eval('#loading-message', element => {
+            const loader = element.querySelector('.loader');
+            const text = element.querySelector('#arrival-loading-text');
+            const size = parseFloat(getComputedStyle(loader).fontSize);
+            const rightDot = loader.getBoundingClientRect().left + 6 * size;
+            return {
+                gap: getComputedStyle(element).gap,
+                margin: getComputedStyle(loader).marginRight,
+                dotToText: text.getBoundingClientRect().left - rightDot
+            };
+        });
+        assert.deepEqual(spacing, { gap: '10px', margin: '12px', dotToText: 8 });
+    } finally {
+        await browser.close();
+    }
+
+    const source = fs.readFileSync(appFile('js/art.js'), 'utf8');
+    const rotation = source.slice(source.indexOf('// :: Loading Messages Rotation'));
+    const text = { textContent: 'Loading Bus Arrival Data...' };
+    const message = { isConnected: true };
+    let ready;
+    let tick;
+    let cleared;
+    const document = {
+        addEventListener(name, callback) { if (name === 'DOMContentLoaded') ready = callback; },
+        getElementById(id) { return id === 'loading-message' ? message : id === 'arrival-loading-text' ? text : null; }
+    };
+    vm.runInNewContext(rotation, {
+        document,
+        setInterval(callback, delay) { assert.equal(delay, 4000); tick = callback; return 1; },
+        clearInterval(id) { cleared = id; }
+    });
+    ready();
+    assert.equal(text.textContent, 'Loading Bus Arrival Data...');
+    tick();
+    assert.equal(text.textContent, 'Fetching All Bus Stop Data...');
+    message.isConnected = false;
+    tick();
+    assert.equal(cleared, 1);
+    assert.equal(text.textContent, 'Fetching All Bus Stop Data...');
+});

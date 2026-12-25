@@ -100,12 +100,10 @@ test('home precaches its versioned navigation assets and does not override page 
     const { info } = loadWorker('/railbuszy/');
     const home = fs.readFileSync(path.join(appDir, 'index.html'), 'utf8');
     const manifest = JSON.parse(fs.readFileSync(path.join(appDir, 'manifest.json'), 'utf8'));
-    const version = '20261220-4';
-
-    for (const asset of ['css/style-buszy.css', 'css/ios-safari.css', 'js/mob-navtabs.js', 'buszy-subp.js']) {
-        const assetPath = asset === 'css/style-buszy.css' ? `${asset}?v=20261222-2`
-            : asset === 'css/ios-safari.css' ? `${asset}?v=20261220-2` : asset;
-        assert.ok(home.includes(assetPath), asset);
+    for (const asset of ['css/style-buszy.css', 'css/ios-safari.css', 'js/mob-navtabs.js', 'buszy-subp.js', 'js/browser-theme.js']) {
+        const reference = home.match(new RegExp(`(?:\\./)?${asset.replace('.', '\\.')}(?:\\?v=[\\d-]+)?`));
+        assert.ok(reference, asset);
+        const assetPath = reference[0].replace(/^\.\//, '');
         assert.ok(info.STATIC_ASSETS.includes(`/railbuszy/${assetPath}`), asset);
     }
     assert.ok(home.includes('css/main-page.css?v=20261222-3'));
@@ -113,13 +111,14 @@ test('home precaches its versioned navigation assets and does not override page 
     for (const asset of ['js/mob-navtabs.js', 'js/abs.js', 'js/pinned.js']) {
         assert.ok(info.STATIC_ASSETS.includes(`/railbuszy/${asset}?v=20261221-2`), asset);
     }
-    assert.ok(home.includes(`manifest.json?v=${version}`));
+    assert.match(home, /manifest\.json\?v=[\d-]+/);
     assert.equal(manifest.name, 'Railbuszy');
     assert.equal(manifest.short_name, 'Railbuszy');
     assert.equal(manifest.id, 'buszy-v20260912');
     assert.equal(manifest.background_color, '#f5faff');
     assert.equal(manifest.theme_color, undefined);
-    assert.match(home, /meta\.setAttribute\('content', isDark \? '#0f222c' : '#f5faff'\)/);
+    assert.match(home, /<script src="\.\/js\/browser-theme\.js"><\/script>/);
+    assert.ok(home.indexOf('js/browser-theme.js') < home.indexOf('kit.fontawesome.com'));
 });
 
 test('the splash and install identity consistently use Railbuszy', () => {

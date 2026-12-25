@@ -17,6 +17,10 @@ function shouldBeDark() {
 }
 
 function syncColorScheme() {
+    if (window.RailbuszyTheme) {
+        window.RailbuszyTheme.sync();
+        return;
+    }
     const selectedDark = shouldBeDark();
     const selectedMode = selectedDark ? 'dark' : 'light';
     document.documentElement.style.colorScheme = selectedMode;
@@ -27,8 +31,12 @@ function syncColorScheme() {
 }
 
 function syncPwaMetaTheme() {
+    if (window.RailbuszyTheme) {
+        window.RailbuszyTheme.sync();
+        return;
+    }
     const selectedDark = shouldBeDark();
-    const selectedColor = selectedDark ? '#201a18' : '#ffffff';
+    const selectedColor = selectedDark ? '#0f222c' : '#f5faff';
 
     document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
         meta.removeAttribute('media');
@@ -41,6 +49,7 @@ function syncPwaMetaTheme() {
     }
 
     document.documentElement.style.colorScheme = selectedDark ? 'dark' : 'light';
+    document.documentElement.classList.toggle('light-mode', !selectedDark);
 }
 
 function setDarkMode(isDark) {

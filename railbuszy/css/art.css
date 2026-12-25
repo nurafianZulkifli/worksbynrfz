@@ -17,6 +17,17 @@
     display: none;
 }
 
+#loading-message {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+#arrival-loading-text {
+    min-width: 0;
+}
+
 
 .card-container {
     display: grid;

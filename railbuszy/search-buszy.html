@@ -7,9 +7,10 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="google-site-verification" content="57TuruPNu5wqSSia_cUehl5t9Gh1AbxrHNPcMiFx-aQ" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover">
-    <meta name="color-scheme" content="light">
+    <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#f5faff" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0f222c" media="(prefers-color-scheme: dark)">
+    <script src="./js/browser-theme.js"></script>
     <title>Search Bus Stops | Buszy</title>
     <meta property="og:image" content="https://i.imgur.com/i8n9KYs.png" />
 
@@ -29,21 +30,12 @@
     <link rel="stylesheet" href="./css/style-buszy.css">
     <link rel="stylesheet" href="./css/main-page.css">
     <link rel="stylesheet" href="./css/search-buszy.css">
-    <link rel="stylesheet" href="./css/ios-safari.css?v=20261220-2">
+    <link rel="stylesheet" href="./css/ios-safari.css?v=20261225-1">
 
 
 </head>
 
 <body>
-    <!-- Apply dark mode before splash renders to avoid flash -->
-    <script>
-        (function () {
-            var pref = localStorage.getItem('theme-preference') || 'system';
-            var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-            if (isDark) document.body.classList.add('dark-mode');
-        })();
-    </script>
-
     <!-- Navigation Bar -->
     <nav class="navbar-container">
         <div class="navbar">

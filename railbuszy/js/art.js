@@ -1888,19 +1888,16 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     const loadingMessageElement = document.getElementById('loading-message');
-    let messageIndex = 0;
+    const loadingText = document.getElementById('arrival-loading-text');
+    if (!loadingMessageElement || !loadingText) return;
+    let messageIndex = 1;
 
-    // Function to update the loading message
-    const updateLoadingMessage = () => {
-        loadingMessageElement.innerHTML = `
-                <span class="loader" role="status" style="margin-right: 1em;"></span>${loadingMessages[messageIndex]}
-            `;
-        messageIndex = (messageIndex + 1) % loadingMessages.length; // Cycle through messages
-    };
-
-    // Show the first message immediately
-    updateLoadingMessage();
-
-    // Change the message every 4 seconds
-    setInterval(updateLoadingMessage, 4000);
+    const timer = setInterval(() => {
+        if (!loadingMessageElement.isConnected) {
+            clearInterval(timer);
+            return;
+        }
+        loadingText.textContent = loadingMessages[messageIndex];
+        messageIndex = (messageIndex + 1) % loadingMessages.length;
+    }, 4000);
 });

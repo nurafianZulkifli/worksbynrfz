@@ -17,6 +17,10 @@ function shouldBeDark() {
 }
 
 function syncColorScheme() {
+    if (window.RailbuszyTheme) {
+        window.RailbuszyTheme.sync();
+        return;
+    }
     const selectedDark = shouldBeDark();
     const selectedMode = selectedDark ? 'dark' : 'light';
     document.documentElement.style.colorScheme = selectedMode;
@@ -27,6 +31,10 @@ function syncColorScheme() {
 }
 
 function syncPwaMetaTheme() {
+    if (window.RailbuszyTheme) {
+        window.RailbuszyTheme.sync();
+        return;
+    }
     const selectedDark = shouldBeDark();
     const selectedColor = selectedDark ? '#0f222c' : '#f5faff';
 
@@ -79,7 +87,7 @@ document.addEventListener('DOMContentLoaded', function() {
         syncColorScheme();
         syncPwaMetaTheme();
         updateThemeSelector();
-        window.dispatchEvent(new CustomEvent('buszythemechange'));
+        if (!window.RailbuszyTheme) window.dispatchEvent(new CustomEvent('buszythemechange'));
     }
 
     document.querySelectorAll('[data-theme-preference]').forEach(button => {
@@ -97,7 +105,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e)
     updateThemeIcon(selectedDark ? 'dark' : 'light');
     syncColorScheme();
     syncPwaMetaTheme();
-    window.dispatchEvent(new CustomEvent('buszythemechange'));
+    if (!window.RailbuszyTheme) window.dispatchEvent(new CustomEvent('buszythemechange'));
 });
 
 // Get both toggle buttons (for backward compatibility with mobile views)

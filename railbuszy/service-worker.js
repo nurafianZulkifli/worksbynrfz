@@ -39,6 +39,8 @@ const STATIC_ASSETS = [
   // Buszy entry
   APP_PATH,
   APP_PATH + 'index.html',
+  APP_PATH + 'bus-service.html',
+  APP_PATH + 'search-buszy.html',
   APP_PATH + 'where-am-i.html',
   APP_PATH + 'menu.html',
   APP_PATH + 'ann.html',
@@ -69,12 +71,14 @@ const STATIC_ASSETS = [
   APP_PATH + 'css/updates.css?v=20261223-3',
   APP_PATH + 'css/ios-safari.css?v=20261220-2',
   APP_PATH + 'css/ios-safari.css?v=20261220-4',
+  APP_PATH + 'css/ios-safari.css?v=20261225-1',
   ...['history.css', 'stats.css', 'our-networks.css', 'sys-map.css', 'rail-palette.css']
     .map(path => APP_PATH + 'css/' + path),
   ...['bp.css', 'ccl.css', 'dtl.css', 'ewl.css', 'nel.css', 'nsl.css', 'pg.css', 'sk.css', 'tel.css',
     'palette.css'].map(path => APP_PATH + 'css/networks/' + path),
   
   // Buszy scripts
+  APP_PATH + 'js/browser-theme.js',
   APP_PATH + 'js/buszy-main.js',
   APP_PATH + 'js/menu.js',
   APP_PATH + 'js/settings.js',
