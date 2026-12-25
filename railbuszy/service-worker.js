@@ -214,6 +214,28 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request));
     return;
   }
+
+  const announcementsPath = buildPath('announcements.json');
+  if (url.pathname === announcementsPath) {
+    event.respondWith(
+      fetch(request, { cache: 'no-cache' }).then(response => {
+        if (response && response.status === 200) {
+          const copy = response.clone();
+          return caches.open(CACHE_NAME).then(cache => cache.put(announcementsPath, copy))
+            .then(() => response, error => {
+              console.warn('[Buszy SW] Could not cache announcements:', error);
+              return response;
+            });
+        }
+        return response;
+      }).catch(() => caches.open(CACHE_NAME).then(cache => cache.match(announcementsPath)).then(cached => cached || new Response('Offline - content not available', {
+        status: 503,
+        statusText: 'Service Unavailable',
+        headers: new Headers({ 'Content-Type': 'text/plain' })
+      })))
+    );
+    return;
+  }
   
   // Network first for HTML/JS/CSS so updates aren't masked by stale cache
   if (/\.(js|css|html)$/.test(url.pathname) || url.pathname.endsWith('/')) {

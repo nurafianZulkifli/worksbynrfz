@@ -5,6 +5,7 @@
 const NEW_ITEM_DAYS = 7;
 const ANN_STORAGE_KEY = 'buszy_ann_state';
 const ANN_HAS_UNREAD_KEY = 'buszy_has_unread';
+const ANN_JSON_URL = new URL('../../announcements.json', document.currentScript.src).href;
 
 /**
  * Simple hash function for content
@@ -31,36 +32,26 @@ function applyDots(hasUnread) {
 }
 
 /**
- * Fetch ann.html in the background and compute unread status directly
- * from announcement items, bypassing any stale cached flag.
+ * Fetch the shared data in the background and compute unread status directly.
  */
 async function computeUnreadFromSource() {
     try {
-        // Add cache-busting parameter to force fresh fetch
-        const response = await fetch(`./ann.html?t=${Date.now()}`, { cache: 'no-store' });
-        const html = await response.text();
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(html, 'text/html');
-
-        const items = doc.querySelectorAll('.list-group-item[data-ann-id][data-ann-date]');
+        const response = await fetch(ANN_JSON_URL + '?live=1', { cache: 'no-cache' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const items = (await response.json()).filter(item => !item.audiences || item.audiences.includes('buszy'));
         const storedState = JSON.parse(localStorage.getItem(ANN_STORAGE_KEY) || '{}');
         const now = new Date();
         let hasUnread = false;
         const isFirstVisit = Object.keys(storedState).length === 0;
 
         items.forEach(item => {
-            const id = item.getAttribute('data-ann-id');
-            const dateStr = item.getAttribute('data-ann-date');
+            const id = item.id;
+            const dateStr = item.date;
             const annDate = new Date(dateStr);
             const daysSince = (now - annDate) / (1000 * 60 * 60 * 24);
             
-            // Compute hash for this item
-            const content = (
-                id +
-                dateStr +
-                item.querySelector('.lg-ann')?.textContent +
-                item.querySelector('.mb-1')?.textContent
-            );
+            // The rendered heading contains a space before the title, without badge text.
+            const content = id + dateStr + ' ' + item.title + item.body;
             const itemHash = hashCode(content);
             const storedHash = storedState[id]?.hash;
 
@@ -74,7 +65,7 @@ async function computeUnreadFromSource() {
         localStorage.setItem(ANN_HAS_UNREAD_KEY, hasUnread);
         applyDots(hasUnread);
     } catch (e) {
-        // Fetch failed — fall back to cached flag
+        console.warn('Failed to refresh announcement indicators', e);
     }
 }
 
@@ -86,8 +77,8 @@ function updateAnnounceIndicatorDots() {
     const hasUnread = flagValue === 'true' || flagValue === true;
     applyDots(hasUnread);
 
-    // Always recompute in background to catch new announcements
-    computeUnreadFromSource();
+    // The announcements page updates its own state when the shared list has rendered.
+    if (!document.querySelector('.announcements-list')) computeUnreadFromSource();
 }
 
 // Initialize on page load

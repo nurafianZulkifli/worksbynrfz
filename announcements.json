@@ -1,14 +1,14 @@
 [
   {
-    "id": "bus-stop-description-2026-07",
+    "id": "bus-stop-description-2026-12",
     "keywords": ["bus", "bus stop", "bus service"],
     "audiences": ["buszy"],
-    "date": "2026-10-12",
-    "dateLabel": "12 Oct 2026",
+    "date": "2026-12-25",
+    "dateLabel": "25 Dec 2026",
     "href": "../railbuszy/settings.html#refetch-stops",
     "icon": "fa-regular fa-thumbtack",
-    "title": "Bus Stop Description Changes - October 2026",
-    "body": "A few Bus Stop Descriptions (Names) have been updated in October 2026. Do head over to Settings and re-fetch your bus stop data to get the most up to date information."
+    "title": "Bus Stop Description Changes - December 2026",
+    "body": "A few Bus Stop Descriptions (Names) have been updated in December 2026, in tandem with the TEL5/DTL3e. Do head over to Settings and re-fetch your bus stop data to get the most up to date information."
   },
 
   {

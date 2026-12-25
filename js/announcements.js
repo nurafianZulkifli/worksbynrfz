@@ -3,6 +3,7 @@
     const audience = document.body && document.body.dataset.announcementAudience
         || (location.pathname.includes('/buszy/') || location.pathname.includes('/railbuszy/') ? 'buszy' : 'rail-buddy');
     const jsonUrl = new URL('../announcements.json', document.currentScript.src).href;
+    const liveJsonUrl = jsonUrl + '?live=1';
 
     const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -13,7 +14,11 @@
         if (!lists.length) return;
 
         try {
-            const res = await fetch(jsonUrl);
+            let res = await fetch(liveJsonUrl, { cache: 'no-cache' });
+            if (res.status === 503) {
+                const cached = await fetch(jsonUrl, { cache: 'force-cache' });
+                if (cached.ok) res = cached;
+            }
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const items = (await res.json())
                 .filter((a) => !a.audiences || a.audiences.includes(audience))

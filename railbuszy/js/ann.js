@@ -14,6 +14,7 @@ function initAnnouncements() {
     
     // Get all announcement items
     const items = document.querySelectorAll('.list-group-item[data-ann-id][data-ann-date]');
+    if (!items.length) return;
     
     // Load stored state from localStorage
     const storedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
@@ -105,10 +106,12 @@ function initAnnouncements() {
  * Generate a hash of announcement item for change detection
  */
 function getItemHash(item) {
+    const heading = item.querySelector('.lg-ann')?.cloneNode(true);
+    heading?.querySelector('.ann-badge-container')?.remove();
     const content = (
         item.getAttribute('data-ann-id') +
         item.getAttribute('data-ann-date') +
-        item.querySelector('.lg-ann')?.textContent +
+        heading?.textContent +
         item.querySelector('.mb-1')?.textContent
     );
     return hashCode(content);
