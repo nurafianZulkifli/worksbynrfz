@@ -189,14 +189,13 @@
 
     <script>
         if (window.PWAConfig) {
-            const basePath = window.PWAConfig.basePath;
             const bgElement = document.getElementById('cv-bat');
 
             const themePreference = localStorage.getItem('theme-preference') || 'system';
             const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
             const isDarkMode = themePreference === 'dark' || (themePreference === 'system' && prefersDark);
             const imageName = isDarkMode ? 'hero-buszy-dark.png' : 'hero-buszy.png';
-            const imageUrl = `url('${basePath}img/bg-img/${imageName}')`;
+            const imageUrl = `url('${new URL('./assets/' + imageName, window.location.href).href}')`;
 
             if (bgElement) {
                 bgElement.style.setProperty('--search-hero-image', imageUrl);
@@ -221,15 +220,7 @@
 
         // Get base path
         function getBasePath() {
-            if (window.PWAConfig && window.PWAConfig.basePath) {
-                return window.PWAConfig.basePath;
-            }
-            const pathname = window.location.pathname;
-            const parts = pathname.split('/').filter(p => p);
-            if (parts.length >= 2 && parts[1] === 'buszy') {
-                return '/' + parts[0] + '/';
-            }
-            return '/';
+            return new URL('./', window.location.href).href;
         }
 
         // Load all bus stops
@@ -274,7 +265,7 @@
         async function loadServiceNumbers() {
             try {
                 const basePath = getBasePath();
-                const response = await fetch(basePath + 'buszy/json/bus-service-data.json');
+                const response = await fetch(basePath + 'json/bus-service-data.json');
                 if (response.ok) {
                     return await response.json();
                 }
@@ -345,7 +336,7 @@
             }
 
             const basePath = getBasePath();
-            const busIconPath = basePath + 'buszy/assets/bus-icon.png';
+            const busIconPath = basePath + 'assets/bus-icon.png';
 
             recentSearchesList.innerHTML = recents.map(item => {
                 const query = typeof item === 'string' ? item : (item.query || item.code || '');
@@ -460,7 +451,7 @@
 
                 if (result.type === 'stop') {
                     const safeDescription = escapeHtml(result.description);
-                    const busIconPath = basePath + 'buszy/assets/bus-icon.png';
+                    const busIconPath = basePath + 'assets/bus-icon.png';
                     return `
                         <div class="result-item result-stop-item">
                             <div class="result-main-row">

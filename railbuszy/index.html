@@ -25,7 +25,7 @@
     <link rel="preload" href="./assets/icon-512.png?v=20261222-1" as="image" type="image/png" fetchpriority="high">
 
     <!-- iOS PWA Startup Image -->
-    <link rel="apple-touch-startup-image" href="../img/bg-img/hero-buszy-dark.png">
+    <link rel="apple-touch-startup-image" href="./assets/hero-buszy-dark.png">
 
 
     <script src="https://kit.fontawesome.com/965e82ac01.js" crossorigin="anonymous"></script>
@@ -167,252 +167,247 @@
     <!------------------------------------------------------------------------ Start of Sections ------------------------------------------------------------------------>
 
     <main id="home-scroll">
-    <!-- Cover Header -->
-    <section class="breadcrumb-area-eicw-cover bg-img" id="cv-bat">
-        <div class="container">
-            <div class="row h-100 align-items-center justify-content-center">
-                <div class="col-12" style="padding-left: 0em; padding-right: 0em;">
-                    <div class="cover-search-wrapper">
-                        <div class="hero-intro">
-                            <h1 id="day-greeting">Hello World!</h1>
-                        </div>
+        <!-- Cover Header -->
+        <section class="breadcrumb-area-eicw-cover bg-img" id="cv-bat">
+            <div class="container">
+                <div class="row h-100 align-items-center justify-content-center">
+                    <div class="col-12" style="padding-left: 0em; padding-right: 0em;">
+                        <div class="cover-search-wrapper">
+                            <div class="hero-intro">
+                                <h1 id="day-greeting">Hello World!</h1>
+                            </div>
 
-                        <div class="search-container">
-                            <span class="search-label">Search bus stops, services, or MRT/LRT stations</span>
-                            <div class="search-wrapper">
-                                <div class="search-input-wrapper">
-                                    <i class="fa-regular fa-magnifying-glass search-icon"></i>
-                                    <input type="text" class="search-box" id="bus-stop-search" aria-label="Search bus stops, services, or MRT/LRT stations"
-                                        placeholder="Where do you want to go?" onclick="navigateToSearch()">
-                                    <button class="search-clear" id="search-clear" aria-label="Clear search">
-                                        <i class="fa-regular fa-xmark"></i>
+                            <div class="search-container">
+                                <span class="search-label">Search bus stops, services, or MRT/LRT stations</span>
+                                <div class="search-wrapper">
+                                    <div class="search-input-wrapper">
+                                        <i class="fa-regular fa-magnifying-glass search-icon"></i>
+                                        <input type="text" class="search-box" id="bus-stop-search"
+                                            aria-label="Search bus stops, services, or MRT/LRT stations"
+                                            placeholder="Where do you want to go?" onclick="navigateToSearch()">
+                                        <button class="search-clear" id="search-clear" aria-label="Clear search">
+                                            <i class="fa-regular fa-xmark"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="transport-tabs" role="tablist" aria-label="Transport mode">
+                                    <button class="transport-tab" type="button" role="tab" aria-selected="false"
+                                        aria-controls="train-content" data-transport-mode="rail">
+                                        <i class="fa-kit fa-lta-map" aria-hidden="true"></i>
+                                        <span>MRT/LRT</span>
+                                    </button>
+                                    <button class="transport-tab active" type="button" role="tab" aria-selected="true"
+                                        aria-controls="pinned" data-transport-mode="bus">
+                                        <i class="fa-kit fa-lta-bus" aria-hidden="true"></i>
+                                        <span>BUS</span>
                                     </button>
                                 </div>
+                                <div id="did-you-mean" style="display:none;"></div>
                             </div>
-                            <div class="transport-tabs" role="tablist" aria-label="Transport mode">
-                                <button class="transport-tab" type="button" role="tab" aria-selected="false"
-                                    aria-controls="train-content" data-transport-mode="rail">
-                                    <i class="fa-kit fa-lta-map" aria-hidden="true"></i>
-                                    <span>MRT/LRT</span>
-                                </button>
-                                <button class="transport-tab active" type="button" role="tab" aria-selected="true"
-                                    aria-controls="pinned" data-transport-mode="bus">
-                                    <i class="fa-kit fa-lta-bus" aria-hidden="true"></i>
-                                    <span>BUS</span>
-                                </button>
-                            </div>
-                            <div id="did-you-mean" style="display:none;"></div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <section class="inline-search-view" id="inline-search-view" aria-hidden="true">
-        <div class="container">
-            <div class="inline-search-header">
-                <div>
-                    <span class="search-label">Search bus stops, services, or MRT/LRT stations</span>
-                    <h2>Find your next stop</h2>
-                </div>
-                <button class="inline-search-close" type="button" aria-label="Close search" onclick="closeInlineSearch()">
-                    <i class="fa-regular fa-xmark"></i>
-                </button>
-            </div>
-            <div class="inline-search-input-wrap search-input-wrapper">
-                <i class="fa-regular fa-magnifying-glass search-icon"></i>
-                <input type="search" id="inline-search-input" placeholder="Where do you want to go?" aria-label="Search bus stops, services, or MRT/LRT stations" autocomplete="off">
-                <button class="search-clear" id="inline-search-clear" type="button" aria-label="Clear search">
-                    <i class="fa-regular fa-xmark"></i>
-                </button>
-            </div>
-            <div class="inline-search-filters" id="inline-search-filters">
-                <button class="category-tab active" type="button" data-filter="all">All</button>
-                <button class="category-tab" type="button" data-filter="stops">Bus Stops</button>
-                <button class="category-tab" type="button" data-filter="services">Bus Services</button>
-                <button class="category-tab" type="button" data-filter="stations">MRT/LRT</button>
-            </div>
-            <div class="inline-search-recents" id="inline-search-recents"></div>
-            <div class="inline-search-results" id="inline-search-results"></div>
-        </div>
-        <button class="inline-search-exit" type="button" aria-label="Exit search" title="Exit search" onclick="closeInlineSearch()">
-            <i class="fa-regular fa-xmark"></i>
-        </button>
-    </section>
-
-    <section class="pinned" id="pinned">
-        <div class="container">
-            <div class="list-section-header">
-                <h2 class="list-section-heading" id="list-section-heading">
-                    <i class="fa-kit fa-lta-location" aria-hidden="true"></i>
-                    <span>Nearby</span>
-                </h2>
-                <div class="category-tabs-container">
-                    <div class="category-tabs" id="category-tabs" role="group" aria-label="Bus stop lists">
-                        <button class="bus-service-tab" id="bus-service-tab" type="button"
-                            style="display: none; background-color: #94d40b; color: #000;">
-                            <i class="fa-kit fa-lta-bus"></i>&nbsp;
-                            Bus Service
-                        </button>
-                        <button class="category-tab active" data-category="nearby" type="button" aria-label="Nearby bus stops; tap when selected to refresh" title="Nearby bus stops - tap when selected to refresh" aria-pressed="true">
-                            <i class="fa-kit fa-lta-location" aria-hidden="true"></i>
-                        </button>
-                        <button class="category-tab" data-category="pinned" type="button" aria-label="Pinned bus stops" title="Pinned bus stops" aria-pressed="false">
-                            <i class="fa-sharp fa-regular fa-thumbtack-angle" aria-hidden="true"></i>
-                        </button>
-                        <button class="category-tab" data-category="all" type="button" aria-label="All bus stops" title="All bus stops" aria-pressed="false">
-                            <i class="fa-kit fa-lta-bus-stop" aria-hidden="true"></i>
-                        </button>
+        <section class="inline-search-view" id="inline-search-view" aria-hidden="true">
+            <div class="container">
+                <div class="inline-search-header">
+                    <div>
+                        <span class="search-label">Search bus stops, services, or MRT/LRT stations</span>
+                        <h2>Find your next stop</h2>
                     </div>
-                    <button class="scroll-indicator" id="scroll-indicator" type="button" aria-label="Scroll tabs">
-                        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                    <button class="inline-search-close" type="button" aria-label="Close search"
+                        onclick="closeInlineSearch()">
+                        <i class="fa-regular fa-xmark"></i>
                     </button>
                 </div>
+                <div class="inline-search-input-wrap search-input-wrapper">
+                    <i class="fa-regular fa-magnifying-glass search-icon"></i>
+                    <input type="search" id="inline-search-input" placeholder="Where do you want to go?"
+                        aria-label="Search bus stops, services, or MRT/LRT stations" autocomplete="off">
+                    <button class="search-clear" id="inline-search-clear" type="button" aria-label="Clear search">
+                        <i class="fa-regular fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="inline-search-filters" id="inline-search-filters">
+                    <button class="category-tab active" type="button" data-filter="all">All</button>
+                    <button class="category-tab" type="button" data-filter="stops">Bus Stops</button>
+                    <button class="category-tab" type="button" data-filter="services">Bus Services</button>
+                    <button class="category-tab" type="button" data-filter="stations">MRT/LRT</button>
+                </div>
+                <div class="inline-search-recents" id="inline-search-recents"></div>
+                <div class="inline-search-results" id="inline-search-results"></div>
             </div>
-            <!-- All Tab (Search all bus stops) -->
-            <div id="all-content" class="tab-content">
-                <section class="about-me-summ clearfix" style="padding-bottom: 9em;">
-                    <div class="list-group">
-                        <p class="pin-msg" id="loading-message"
-                            style="display: flex; align-items: center; justify-content: center;">
-                            <svg class="spinner" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="status"
-                                style="margin-right: 1em;">
-                                <circle cx="50" cy="50" r="45" stroke-dasharray="0% 314.159%">
-                                    <animateTransform attributeName="transform" type="rotate" values="-90;810"
-                                        keyTimes="0;1" dur="2s" repeatCount="indefinite" />
-                                    <animate attributeName="stroke-dashoffset" values="0%;0%;-157.080%"
-                                        calcMode="spline" keySplines="0.61, 1, 0.88, 1; 0.12, 0, 0.39, 0"
-                                        keyTimes="0;0.5;1" dur="2s" repeatCount="indefinite" />
-                                    <animate attributeName="stroke-dasharray"
-                                        values="0% 314.159%;157.080% 157.080%;0% 314.159%" calcMode="spline"
-                                        keySplines="0.61, 1, 0.88, 1; 0.12, 0, 0.39, 0" keyTimes="0;0.5;1" dur="2s"
-                                        repeatCount="indefinite" />
-                                </circle>
-                            </svg>Loading Data...
-                        </p>
+            <button class="inline-search-exit" type="button" aria-label="Exit search" title="Exit search"
+                onclick="closeInlineSearch()">
+                <i class="fa-regular fa-xmark"></i>
+            </button>
+        </section>
+
+        <section class="pinned" id="pinned">
+            <div class="container">
+                <div class="list-section-header">
+                    <h2 class="list-section-heading" id="list-section-heading">
+                        <i class="fa-kit fa-lta-location" aria-hidden="true"></i>
+                        <span>Nearby</span>
+                    </h2>
+                    <div class="category-tabs-container">
+                        <div class="category-tabs" id="category-tabs" role="group" aria-label="Bus stop lists">
+                            <button class="bus-service-tab" id="bus-service-tab" type="button"
+                                style="display: none; background-color: #94d40b; color: #000;">
+                                <i class="fa-kit fa-lta-bus"></i>&nbsp;
+                                Bus Service
+                            </button>
+                            <button class="category-tab active" data-category="nearby" type="button"
+                                aria-label="Nearby bus stops; tap when selected to refresh"
+                                title="Nearby bus stops - tap when selected to refresh" aria-pressed="true">
+                                <i class="fa-kit fa-lta-location" aria-hidden="true"></i>
+                            </button>
+                            <button class="category-tab" data-category="pinned" type="button"
+                                aria-label="Pinned bus stops" title="Pinned bus stops" aria-pressed="false">
+                                <i class="fa-sharp fa-regular fa-thumbtack-angle" aria-hidden="true"></i>
+                            </button>
+                            <button class="category-tab" data-category="all" type="button" aria-label="All bus stops"
+                                title="All bus stops" aria-pressed="false">
+                                <i class="fa-kit fa-lta-bus-stop" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <button class="scroll-indicator" id="scroll-indicator" type="button" aria-label="Scroll tabs">
+                            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                        </button>
                     </div>
-                    <div class="pagination-buttons"
-                        style="display: none; gap: 3em; justify-content: center; margin-top: 2em; flex-wrap: nowrap;">
-                        <button id="prev-button" class="btn pw-btn-prev btn-2 mt-15" style="display: none;"><i
-                                class="fa-solid fa-arrow-left"></i></button>
-                        <button id="next-button" class="btn pw-btn-next btn-2 mt-15" style="display: none;"><i
-                                class="fa-solid fa-arrow-right"></i></button>
+                </div>
+                <!-- All Tab (Search all bus stops) -->
+                <div id="all-content" class="tab-content">
+                    <section class="about-me-summ clearfix" style="padding-bottom: 9em;">
+                        <div class="list-group">
+                            <p class="pin-msg" id="loading-message"
+                                style="display: flex; align-items: center; justify-content: center;">
+                                <span class="loader"></span>Loading Data...
+                            </p>
+                        </div>
+                        <div class="pagination-buttons"
+                            style="display: none; gap: 3em; justify-content: center; margin-top: 2em; flex-wrap: nowrap;">
+                            <button id="prev-button" class="btn pw-btn-prev btn-2 mt-15" style="display: none;"><i
+                                    class="fa-solid fa-arrow-left"></i></button>
+                            <button id="next-button" class="btn pw-btn-next btn-2 mt-15" style="display: none;"><i
+                                    class="fa-solid fa-arrow-right"></i></button>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Pinned Tab -->
+                <div id="pinned-content" class="tab-content">
+                    <section class="about-me-summ clearfix" style="padding-bottom: 9em;">
+                        <div id="bookmarks-container" class="list-group"></div>
+                    </section>
+                </div>
+
+                <!-- Nearby Tab -->
+                <div id="nearby-content" class="tab-content active">
+                    <section class="about-me-summ clearfix" style="padding-bottom: 9em;">
+                        <div class="nearby-location-tools">
+                            <p id="nearby-location-status" class="nearby-location-status" role="status" hidden></p>
+                        </div>
+                        <div id="bus-stops"></div>
+
+                    </section>
+                </div>
+            </div>
+        </section>
+
+        <section class="train-content" id="train-content" hidden>
+            <div class="container">
+                <div class="train-nearby-card" id="nearby-train-station">
+                    <div class="train-nearby-card-heading">
+                        <i class="fa-kit fa-lta-location" aria-hidden="true"></i>
+                        <div>
+                            <span class="train-section-label">Nearby train station</span>
+                            <a class="train-nearby-station-title" id="nearest-train-link" aria-disabled="true">
+                                <span class="train-station-code" id="nearest-train-code" hidden></span>
+                                <h2 id="nearest-train-name">Find a station near you</h2>
+                                <i class="fa-regular fa-arrow-right train-nearby-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
                     </div>
-                </section>
-            </div>
+                    <p>
+                        <span id="nearest-train-status">Finding the nearest MRT or LRT station...</span>
+                    </p>
+                    <button class="train-locate-button" id="train-locate-button" type="button">
+                        <i class="fa-regular fa-location-crosshairs" aria-hidden="true"></i>
+                        Find nearby station
+                    </button>
+                </div>
 
-            <!-- Pinned Tab -->
-            <div id="pinned-content" class="tab-content">
-                <section class="about-me-summ clearfix" style="padding-bottom: 9em;">
-                    <div id="bookmarks-container" class="list-group"></div>
-                </section>
-            </div>
-
-            <!-- Nearby Tab -->
-            <div id="nearby-content" class="tab-content active">
-                <section class="about-me-summ clearfix" style="padding-bottom: 9em;">
-                    <div class="nearby-location-tools">
-                        <p id="nearby-location-status" class="nearby-location-status" role="status" hidden></p>
+                <section class="train-status-section" aria-labelledby="train-status-heading">
+                    <div class="train-status-heading">
+                        <h2 id="train-status-heading">Line Status</h2>
                     </div>
-                    <div id="bus-stops"></div>
-
-                </section>
-            </div>
-        </div>
-    </section>
-
-    <section class="train-content" id="train-content" hidden>
-        <div class="container">
-            <div class="train-nearby-card" id="nearby-train-station">
-                <div class="train-nearby-card-heading">
-                    <i class="fa-kit fa-lta-location" aria-hidden="true"></i>
-                    <div>
-                        <span class="train-section-label">Nearby train station</span>
-                        <a class="train-nearby-station-title" id="nearest-train-link" aria-disabled="true">
-                            <span class="train-station-code" id="nearest-train-code" hidden></span>
-                            <h2 id="nearest-train-name">Find a station near you</h2>
-                            <i class="fa-regular fa-arrow-right train-nearby-arrow" aria-hidden="true"></i>
+                    <div class="network-tabs" role="tablist" aria-label="Transit network">
+                        <button class="network-tab active" id="rail-mrt-tab" type="button" role="tab"
+                            aria-controls="rail-mrt-panel" aria-selected="true" data-network-tab="mrt">
+                            <i class="fa-kit fa-lta-train" aria-hidden="true"></i> MRT
+                        </button>
+                        <button class="network-tab" id="rail-lrt-tab" type="button" role="tab"
+                            aria-controls="rail-lrt-panel" aria-selected="false" data-network-tab="lrt">
+                            <i class="fa-kit fa-lta-lrt" aria-hidden="true"></i> LRT
+                        </button>
+                    </div>
+                    <div class="network-panel active" id="rail-mrt-panel" role="tabpanel" aria-labelledby="rail-mrt-tab"
+                        data-network-panel="mrt">
+                        <a class="custom-list-item" href="./networks/nsl.html" data-train-line="NSL">
+                            <img src="./assets/caplets/NSLCap.png" alt="NSL">
+                            <span class="line-name">North-South Line</span>
+                            <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
+                        </a>
+                        <a class="custom-list-item" href="./networks/ewl.html" data-train-line="EWL">
+                            <img src="./assets/caplets/EWLCap.png" alt="EWL">
+                            <span class="line-name">East-West Line</span>
+                            <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
+                        </a>
+                        <a class="custom-list-item" href="./networks/nel.html" data-train-line="NEL">
+                            <img src="./assets/caplets/NELCap.png" alt="NEL">
+                            <span class="line-name">North East Line</span>
+                            <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
+                        </a>
+                        <a class="custom-list-item" href="./networks/ccl.html" data-train-line="CCL">
+                            <img src="./assets/caplets/CCLCap.png" alt="CCL">
+                            <span class="line-name">Circle Line</span>
+                            <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
+                        </a>
+                        <a class="custom-list-item" href="./networks/dtl.html" data-train-line="DTL">
+                            <img src="./assets/caplets/DTLCap.png" alt="DTL">
+                            <span class="line-name">Downtown Line</span>
+                            <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
+                        </a>
+                        <a class="custom-list-item" href="./networks/tel.html" data-train-line="TEL">
+                            <img src="./assets/caplets/TELCap.png" alt="TEL">
+                            <span class="line-name">Thomson-East Coast Line</span>
+                            <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
                         </a>
                     </div>
-                </div>
-                <p>
-                    <span id="nearest-train-status">Finding the nearest MRT or LRT station...</span>
-                </p>
-                <button class="train-locate-button" id="train-locate-button" type="button">
-                    <i class="fa-regular fa-location-crosshairs" aria-hidden="true"></i>
-                    Find nearby station
-                </button>
+                    <div class="network-panel" id="rail-lrt-panel" role="tabpanel" aria-labelledby="rail-lrt-tab"
+                        data-network-panel="lrt" hidden>
+                        <a class="custom-list-item" href="./networks/bp.html" data-train-line="BPLRT">
+                            <img src="./assets/caplets/BPCap.png" alt="BPLRT">
+                            <span class="line-name">Bukit Panjang LRT</span>
+                            <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
+                        </a>
+                        <a class="custom-list-item" href="./networks/sk.html" data-train-line="SKLRT">
+                            <img src="./assets/caplets/SKCap.png" alt="SKLRT">
+                            <span class="line-name">Sengkang LRT</span>
+                            <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
+                        </a>
+                        <a class="custom-list-item" href="./networks/pg.html" data-train-line="PGLRT">
+                            <img src="./assets/caplets/PGCap.png" alt="PGLRT">
+                            <span class="line-name">Punggol LRT</span>
+                            <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
+                        </a>
+                    </div>
+                </section>
             </div>
-
-            <section class="train-status-section" aria-labelledby="train-status-heading">
-                <div class="train-status-heading">
-                    <h2 id="train-status-heading">Line Status</h2>
-                </div>
-                <div class="network-tabs" role="tablist" aria-label="Transit network">
-                    <button class="network-tab active" id="rail-mrt-tab" type="button" role="tab"
-                        aria-controls="rail-mrt-panel" aria-selected="true" data-network-tab="mrt">
-                        <i class="fa-kit fa-lta-train" aria-hidden="true"></i> MRT
-                    </button>
-                    <button class="network-tab" id="rail-lrt-tab" type="button" role="tab"
-                        aria-controls="rail-lrt-panel" aria-selected="false" data-network-tab="lrt">
-                        <i class="fa-kit fa-lta-lrt" aria-hidden="true"></i> LRT
-                    </button>
-                </div>
-                <div class="network-panel active" id="rail-mrt-panel" role="tabpanel"
-                    aria-labelledby="rail-mrt-tab" data-network-panel="mrt">
-                    <a class="custom-list-item" href="./networks/nsl.html" data-train-line="NSL">
-                        <img src="../rail-buddy/assets/caplets/NSLCap.png" alt="NSL">
-                        <span class="line-name">North-South Line</span>
-                        <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
-                    </a>
-                    <a class="custom-list-item" href="./networks/ewl.html" data-train-line="EWL">
-                        <img src="../rail-buddy/assets/caplets/EWLCap.png" alt="EWL">
-                        <span class="line-name">East-West Line</span>
-                        <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
-                    </a>
-                    <a class="custom-list-item" href="./networks/nel.html" data-train-line="NEL">
-                        <img src="../rail-buddy/assets/caplets/NELCap.png" alt="NEL">
-                        <span class="line-name">North East Line</span>
-                        <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
-                    </a>
-                    <a class="custom-list-item" href="./networks/ccl.html" data-train-line="CCL">
-                        <img src="../rail-buddy/assets/caplets/CCLCap.png" alt="CCL">
-                        <span class="line-name">Circle Line</span>
-                        <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
-                    </a>
-                    <a class="custom-list-item" href="./networks/dtl.html" data-train-line="DTL">
-                        <img src="../rail-buddy/assets/caplets/DTLCap.png" alt="DTL">
-                        <span class="line-name">Downtown Line</span>
-                        <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
-                    </a>
-                    <a class="custom-list-item" href="./networks/tel.html" data-train-line="TEL">
-                        <img src="../rail-buddy/assets/caplets/TELCap.png" alt="TEL">
-                        <span class="line-name">Thomson-East Coast Line</span>
-                        <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
-                    </a>
-                </div>
-                <div class="network-panel" id="rail-lrt-panel" role="tabpanel" aria-labelledby="rail-lrt-tab"
-                    data-network-panel="lrt" hidden>
-                    <a class="custom-list-item" href="./networks/bp.html" data-train-line="BPLRT">
-                        <img src="../rail-buddy/assets/caplets/BPCap.png" alt="BPLRT">
-                        <span class="line-name">Bukit Panjang LRT</span>
-                        <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
-                    </a>
-                    <a class="custom-list-item" href="./networks/sk.html" data-train-line="SKLRT">
-                        <img src="../rail-buddy/assets/caplets/SKCap.png" alt="SKLRT">
-                        <span class="line-name">Sengkang LRT</span>
-                        <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
-                    </a>
-                    <a class="custom-list-item" href="./networks/pg.html" data-train-line="PGLRT">
-                        <img src="../rail-buddy/assets/caplets/PGCap.png" alt="PGLRT">
-                        <span class="line-name">Punggol LRT</span>
-                        <span class="status-icon pulse"><i class="fa-regular fa-check"></i></span>
-                    </a>
-                </div>
-            </section>
-        </div>
-    </section>
+        </section>
     </main>
 
     <!-- First-Time Guide Overlay -->
@@ -428,7 +423,8 @@
                     <div class="guide-step-label">Step 1 of 4</div>
                     <div class="guide-step-title">Pin a Bus Stop</div>
                     <div class="guide-step-body">
-                        Click the <strong>search bar</strong> to find any bus stop by name, code, or service number, then tap the
+                        Click the <strong>search bar</strong> to find any bus stop by name, code, or service number,
+                        then tap the
                         <strong>pin icon</strong> on a result to save it here for quick access.
                         <div class="guide-tip">
                             <i class="fa-regular fa-lightbulb"></i>
@@ -464,7 +460,9 @@
                     <div class="guide-step-label">Step 3 of 4</div>
                     <div class="guide-step-title">Updates &amp; More</div>
                     <div class="guide-step-body">
-                        Tap <strong>Updates</strong> in the menu to see bus service alerts and announcements. Switch to the <strong>Alerts</strong> tab to view disruptions and route changes. Use <strong>Timings</strong> to look up first and last bus times for any stop.
+                        Tap <strong>Updates</strong> in the menu to see bus service alerts and announcements. Switch to
+                        the <strong>Alerts</strong> tab to view disruptions and route changes. Use
+                        <strong>Timings</strong> to look up first and last bus times for any stop.
                         <div class="guide-tip">
                             <i class="fa-regular fa-lightbulb"></i>
                             The updates icon in the menu will pulse when there's a new alert or announcement.
@@ -571,7 +569,7 @@
 
             function updateHeroTheme() {
                 const imageName = document.body.classList.contains('dark-mode') ? 'hero-buszy-dark.png' : 'hero-buszy.png';
-                const imageUrl = new URL('../img/bg-img/' + imageName, window.location.href).href;
+                const imageUrl = new URL('./assets/' + imageName, window.location.href).href;
                 if (bgElement) bgElement.style.backgroundImage = `url('${imageUrl}')`;
             }
 
@@ -653,7 +651,7 @@
             // Load service numbers from JSON for exact-case lookup
             let serviceNumbers = [];
             const basePath = (window.PWAConfig && window.PWAConfig.basePath) ? window.PWAConfig.basePath : '/';
-            fetch(basePath + 'buszy/json/bus-service-data.json')
+            fetch(basePath + 'json/bus-service-data.json')
                 .then(r => r.json())
                 .then(data => {
                     serviceNumbers = data.map(s => s.n);
@@ -714,7 +712,7 @@
             searchInput.addEventListener('input', () => {
                 const val = searchInput.value;
                 const otherCategoryTabs = document.querySelectorAll('#category-tabs .category-tab');
-                
+
                 if (!isServiceNumber(val)) {
                     busServiceTab.style.display = 'none';
                     if (didYouMeanEl) didYouMeanEl.style.display = 'none';
@@ -726,17 +724,17 @@
                     });
                     return;
                 }
-                
+
                 busServiceTab.style.display = 'inline-flex';
                 updateDidYouMean(val);
-                
+
                 // Disable other tabs when searching for service
                 otherCategoryTabs.forEach(tab => {
                     tab.disabled = true;
                     tab.style.opacity = '0.4';
                     tab.style.cursor = 'not-allowed';
                 });
-                
+
                 // Make Bus Service tab active
                 const tabContents = document.querySelectorAll('.tab-content');
                 otherCategoryTabs.forEach(t => {
@@ -807,7 +805,7 @@
                 if (tab.disabled) {
                     return;
                 }
-                
+
                 const category = tab.getAttribute('data-category');
                 const sectionHeading = document.getElementById('list-section-heading');
 
@@ -915,7 +913,7 @@
         })();
     </script>
 
-    
+
 
     <script>
         // â”€â”€ First-Time Guide â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

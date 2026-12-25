@@ -1,0 +1,98 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const cheerio = require('cheerio');
+
+const root = path.resolve(__dirname, '..');
+const lines = ['BP', 'CCL', 'DTL', 'EWL', 'NEL', 'NSL', 'PG', 'SK', 'TEL'];
+
+function appFile(file) {
+    return path.join(root, file);
+}
+
+test('all Railbuszy pages resolve their local assets and never reference legacy app directories', () => {
+    for (const file of fs.readdirSync(root, { recursive: true })) {
+        if (!file.endsWith('.html')) continue;
+        const $ = cheerio.load(fs.readFileSync(appFile(file), 'utf8'));
+        for (const element of $('[src], [href], [data-light], [data-dark], [data-light-href], [data-dark-href]').toArray()) {
+            for (const attr of ['src', 'href', 'data-light', 'data-dark', 'data-light-href', 'data-dark-href']) {
+                const value = $(element).attr(attr);
+                if (!value || /^(?:[a-z]+:|#|\/\/)/i.test(value)) continue;
+                const target = value.split(/[?#]/)[0];
+                assert.doesNotMatch(target, /(?:^|\/)(?:\.\.\/)+(?:buszy|rail-buddy)\//, `${file}: ${value}`);
+                assert.doesNotMatch(target, /^\/(?:buszy|rail-buddy)\//, `${file}: ${value}`);
+                assert.ok(fs.existsSync(path.resolve(path.dirname(appFile(file)), target)), `${file}: ${value}`);
+            }
+        }
+    }
+    for (const line of lines) {
+        assert.ok(fs.existsSync(appFile(`assets/caplets/${line}Cap.png`)), line);
+        assert.ok(fs.existsSync(appFile(`assets/caplets/${line}Cap.svg`)), line);
+        assert.ok(fs.existsSync(appFile(`assets/networks/${line.toLowerCase()}.png`)), line);
+    }
+    assert.ok(fs.existsSync(appFile('assets/chimes/chimes.js')));
+    for (const hero of ['hero-buszy.png', 'hero-buszy-dark.png', 'hero-railbuddy.png', 'hero-railbuddy-dark.png']) {
+        assert.ok(fs.existsSync(appFile(`assets/${hero}`)), hero);
+    }
+    for (const audio of ['BP_Chime.wav', 'CCL_Chime A_V2.wav', 'CCL_Chime B_V2.wav', 'EWL_Chime A_V2.wav',
+        'EWL_Chime B_V2.wav', 'NSL_Chime A_V2.wav', 'NSL_Chime B_V2.wav']) {
+        assert.ok(fs.existsSync(appFile(`assets/chimes/${audio}`)), audio);
+    }
+});
+
+test('bus data and icons resolve under Railbuszy and the loader replaces old spinner markup', () => {
+    for (const file of ['js/abs.js', 'js/art.js', 'js/fl-bus.js', 'js/nbs.js', 'js/pinned.js',
+        'js/shared-arrivals.js', 'search-buszy.html', 'first-last.html']) {
+        const source = fs.readFileSync(appFile(file), 'utf8');
+        assert.doesNotMatch(source, /(?:['"]|\b)(?:buszy|rail-buddy)\/(?:assets|json)\//, file);
+    }
+    for (const file of ['js/abs.js', 'js/art.js', 'js/asvc.js', 'js/nbs.js', 'js/where-am-i.js',
+        'js/bus-service.js', 'js/fl-bus.js', 'abs.html', 'art.html', 'ann.html', 'index.html', 'bus-service.html']) {
+        const source = fs.readFileSync(appFile(file), 'utf8');
+        assert.match(source, /class="loader"/, file);
+        assert.doesNotMatch(source, /class="(?:spinner|spinner-dots|loading-spinner)"/, file);
+    }
+    const busService = cheerio.load(fs.readFileSync(appFile('bus-service.html'), 'utf8'));
+    assert.equal(busService('.loading-stops[role="status"] .loader[aria-hidden="true"]').length, 1);
+    assert.equal(busService('.loading-stops p').text(), 'Fetching Data...');
+    for (const file of ['js/bus-service.js', 'js/fl-bus.js']) {
+        assert.match(fs.readFileSync(appFile(file), 'utf8'), /class="loading-stops" role="status"[\s\S]*?class="loader" aria-hidden="true"[\s\S]*?<p>Loading bus stops\.\.\.<\/p>/, file);
+    }
+    const css = fs.readFileSync(appFile('css/style-buszy.css'), 'utf8');
+    assert.match(css, /\.loader,\s*\.loader:before,\s*\.loader:after\s*\{[^}]*animation: bblFadInOut 1\.8s infinite ease-in-out;/);
+    assert.match(css, /@keyframes bblFadInOut\s*\{[\s\S]*?40%\s*\{\s*box-shadow: 0 2\.5em 0 0;/);
+    assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.loader,/);
+});
+
+test('the loader renders the supplied animation and remains visible in light and dark modes', async () => {
+    const puppeteer = require('puppeteer');
+    const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+    try {
+        const page = await browser.newPage();
+        await page.setContent('<p style="display:flex;align-items:center;height:40px;font-size:16px"><span class="loader" role="status"></span><span>Loading</span></p>');
+        await page.addStyleTag({ content: fs.readFileSync(appFile('css/style-buszy.css'), 'utf8') });
+        const style = await page.$eval('.loader', element => ({
+            display: getComputedStyle(element).display,
+            width: getComputedStyle(element).width,
+            animation: getComputedStyle(element).animationName,
+            color: getComputedStyle(element).color,
+            top: getComputedStyle(element).top,
+            before: getComputedStyle(element, '::before').content,
+            textSize: getComputedStyle(element.nextElementSibling).fontSize,
+            centerDifference: (() => {
+                const dots = element.getBoundingClientRect().top + 3.75 * parseFloat(getComputedStyle(element).fontSize);
+                const text = element.nextElementSibling.getBoundingClientRect();
+                return Math.abs(dots - (text.top + text.height / 2));
+            })()
+        }));
+        assert.deepEqual(style, { display: 'block', width: '10px', animation: 'bblFadInOut',
+            color: 'rgb(31, 132, 162)', top: '-10px', before: '""', textSize: '16px', centerDifference: 0 });
+        await page.evaluate(() => document.body.classList.add('dark-mode'));
+        assert.equal(await page.$eval('.loader', element => getComputedStyle(element).color), 'rgb(255, 255, 255)');
+        await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+        assert.equal(await page.$eval('.loader', element => getComputedStyle(element).animationName), 'none');
+    } finally {
+        await browser.close();
+    }
+});

@@ -598,8 +598,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     link.href = 'javascript:void(0)';
                     
                     // Build correct image path for GitHub Pages and Heroku
-                    const basePath = (window.PWAConfig ? window.PWAConfig.basePath : '/');
-                    const busIconPath = basePath + 'buszy/assets/bus-icon.png';
+                    const busIconPath = './assets/bus-icon.png';
                     
                     link.innerHTML = `
                     <div class="bus-stop-info">

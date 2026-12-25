@@ -84,7 +84,14 @@
     function renderAlerts(alerts) {
         content.replaceChildren();
         if (!alerts.length) {
-            renderStatus('No train service alerts at the moment.', false);
+            const status = document.createElement('div');
+            status.className = 'no-alerts';
+            const icon = document.createElement('i');
+            icon.className = 'fa-regular fa-check-circle';
+            icon.setAttribute('aria-hidden', 'true');
+            status.appendChild(icon);
+            status.appendChild(document.createTextNode('\u00a0No alerts at the moment.'));
+            content.appendChild(status);
             return;
         }
 

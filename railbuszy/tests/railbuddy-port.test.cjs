@@ -56,8 +56,8 @@ test('ported pages keep the unified navigation and resolve their local resources
         assert.equal($('.mobile-bottom-nav li').length, 4, page);
         assert.equal($('.navbar-nav .active').text().trim(), page === 'rail-first-last.html' ? 'Timings' : 'Menu', page);
         assert.equal($('.mobile-bottom-nav li.active .label').text(), page === 'rail-first-last.html' ? 'Timings' : 'Menu', page);
-        for (const el of $('a[href], img[src], script[src], link[href]').toArray()) {
-            const value = $(el).attr('href') || $(el).attr('src');
+        for (const el of $('a[href], img[src], img[data-light], img[data-dark], script[src], link[href], source[src]').toArray()) {
+            const value = $(el).attr('href') || $(el).attr('src') || $(el).attr('data-light') || $(el).attr('data-dark');
             if (!value || /^(?:[a-z]+:|#|\/\/)/i.test(value)) continue;
             const target = value.split(/[?#]/)[0];
             assert.ok(fs.existsSync(path.resolve(root, path.dirname(page), target)), `${page}: ${value}`);
@@ -139,6 +139,37 @@ test('home removes the marked rail labels without removing line status updates',
 
 test('statistics loads Chart.js and keeps MRT and LRT renderers separate', () => {
     assert.equal(load('statistics.html')('script[src="https://cdn.jsdelivr.net/npm/chart.js"]').length, 1);
-    assert.match(fs.readFileSync(path.join(root, '..', 'rail-buddy', 'js', 'mrt-mkbf-line-chart.js'), 'utf8'), /function renderMrtMkbfLineChart/);
-    assert.match(fs.readFileSync(path.join(root, '..', 'rail-buddy', 'js', 'lrt-mkbf-line-chart.js'), 'utf8'), /function renderLrtMkbfLineChart/);
+    for (const [file, renderer] of [['mrt-mkbf-line-chart.js', 'renderMrtMkbfLineChart'],
+        ['lrt-mkbf-line-chart.js', 'renderLrtMkbfLineChart']]) {
+        assert.equal(load('statistics.html')(`script[src="js/${file}"]`).length, 1);
+        assert.ok(fs.readFileSync(path.join(root, 'js', file), 'utf8').includes(`function ${renderer}`));
+    }
+    assert.equal(fs.existsSync(path.join(root, 'js', 'rail-buddy')), false);
+});
+
+test('ported rail scripts live directly under Railbuszy and preserve distinct bus scripts', () => {
+    const scripts = ['rail-ann-indicator.js', 'rail-ann.js', 'delays-bar-chart.js', 'ft-lt.js', 'rail-haptic.js',
+        'hist.js', 'lrt-mkbf-line-chart.js', 'rail-menu.js', 'rail-mob-navtabs-tooltip.js', 'rail-mob-navtabs.js',
+        'mrt-mkbf-line-chart.js', 'network-tabs.js', 'rail-pull-to-refresh.js', 'rail-pwa-init.js',
+        'scrape-sbs-transit.js', 'scrape-smrt.js', 'rail-settings.js', 'sysMap.js', 'train-schedules.js',
+        'rail-train-timings.js', 'rail-tsa.js'];
+    for (const script of scripts) assert.ok(fs.existsSync(path.join(root, 'js', script)), script);
+    for (const script of ['ann-indicator.js', 'ann.js', 'haptic.js', 'menu.js', 'mob-navtabs-tooltip.js',
+        'mob-navtabs.js', 'pull-to-refresh.js', 'pwa-init.js', 'settings.js', 'train-timings.js', 'tsa.js']) {
+        assert.ok(fs.existsSync(path.join(root, 'js', script)), script);
+        assert.notEqual(fs.readFileSync(path.join(root, 'js', script), 'utf8'),
+            fs.readFileSync(path.join(root, 'js', 'rail-' + script), 'utf8'), script);
+    }
+    for (const page of ['history.html', 'statistics.html', 'our-networks.html', 'system-map.html',
+        'rail-announcements.html', 'rail-first-last.html']) {
+        const $ = load(page);
+        assert.equal($('script[src*="rail-buddy/"]').length, 0, page);
+        assert.equal($('script[src*="rail-haptic.js"]').length, 1, page);
+    }
+    const worker = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
+    assert.doesNotMatch(worker, /js\/rail-buddy\//);
+    for (const script of ['hist.js', 'delays-bar-chart.js', 'mrt-mkbf-line-chart.js', 'lrt-mkbf-line-chart.js',
+        'sysMap.js', 'rail-ann.js', 'rail-ann-indicator.js', 'ft-lt.js', 'rail-haptic.js', 'rail-menu.js',
+        'rail-pull-to-refresh.js']) assert.ok(worker.includes(`'${script}'`), script);
+    assert.ok(fs.existsSync(path.resolve(root, 'js', '../../js/liquid-glass.js')));
 });

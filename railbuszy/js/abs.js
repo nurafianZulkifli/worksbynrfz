@@ -281,8 +281,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             link.addEventListener('click', e => e.preventDefault());
             
             // Build correct image path for GitHub Pages and Heroku
-            const basePath = (window.PWAConfig ? window.PWAConfig.basePath : '/');
-            const busIconPath = basePath + 'buszy/assets/bus-icon.png';
+            const busIconPath = './assets/bus-icon.png';
             
             link.innerHTML = `
                     <div class="bus-stop-info">
@@ -498,8 +497,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Supplement with destination-codes.json entries not already in API data
     try {
-        const basePath = (window.PWAConfig ? window.PWAConfig.basePath : '/');
-        const destResponse = await fetch(basePath + 'buszy/json/destination-codes.json');
+        const destResponse = await fetch('./json/destination-codes.json');
         if (destResponse.ok) {
             const destCodes = await destResponse.json();
             const existingCodes = new Set(allBusStops.map(s => s.BusStopCode));
@@ -699,13 +697,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Function to update the loading message
     const updateLoadingMessage = () => {
         loadingMessageElement.innerHTML = `
-                <svg class="spinner" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="status" style="margin-right: 0.5em;">
-                    <circle cx="50" cy="50" r="45">
-                        <animateTransform attributeName="transform" type="rotate" values="-90;810" keyTimes="0;1" dur="2s" repeatCount="indefinite" />
-                        <animate attributeName="stroke-dashoffset" values="0%;0%;-157.080%" calcMode="spline" keySplines="0.61, 1, 0.88, 1; 0.12, 0, 0.39, 0" keyTimes="0;0.5;1" dur="2s" repeatCount="indefinite" />
-                        <animate attributeName="stroke-dasharray" values="0% 314.159%;157.080% 157.080%;0% 314.159%" calcMode="spline" keySplines="0.61, 1, 0.88, 1; 0.12, 0, 0.39, 0" keyTimes="0;0.5;1" dur="2s" repeatCount="indefinite" />
-                    </circle>
-                </svg>${loadingMessages[messageIndex]}
+                <span class="loader" role="status" style="margin-right: 0.5em;"></span>${loadingMessages[messageIndex]}
             `;
         messageIndex = (messageIndex + 1) % loadingMessages.length; // Cycle through messages
     };

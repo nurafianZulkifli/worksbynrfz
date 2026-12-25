@@ -28,7 +28,7 @@
     <link rel="stylesheet" href="../css/pwa-styles.css">
     <link rel="stylesheet" href="../css/dark-mode.css">
     <!-- Page Specific Stylesheet -->
-    <link rel="stylesheet" href="./css/style-buszy.css?v=20261223-1">
+    <link rel="stylesheet" href="./css/style-buszy.css?v=20261225-1">
     <link rel="stylesheet" href="./css/style-bus-service.css">
     <link rel="stylesheet" href="./css/ios-safari.css?v=20261220-2">
 
@@ -241,7 +241,10 @@
                 </div>
             </div>
             <div class="stops-container" id="stops-container">
-                <div class="loading-placeholder">Fetching Data...</div>
+                <div class="loading-stops" role="status">
+                    <span class="loader" aria-hidden="true"></span>
+                    <p>Fetching Data...</p>
+                </div>
             </div>
         </section>
     </div>

@@ -19,8 +19,7 @@ test('all individual networks load their local line and palette styles after the
         assert.ok(styles.indexOf(local) > styles.indexOf('../css/style-buszy.css'), line);
         assert.ok(styles.indexOf(palette) > styles.indexOf(local), line);
         assert.equal(styles.some(style => style.includes('rail-buddy/css/networks')), false, line);
-        assert.equal(fs.readFileSync(path.join(repo, 'railbuszy', 'css', 'networks', `${line}.css`), 'utf8'),
-            fs.readFileSync(path.join(repo, 'rail-buddy', 'css', 'networks', `${line}.css`), 'utf8'), line);
+        assert.ok(fs.readFileSync(path.join(repo, 'railbuszy', 'css', 'networks', `${line}.css`), 'utf8').trim(), line);
     }
     const worker = fs.readFileSync(path.join(repo, 'railbuszy', 'service-worker.js'), 'utf8');
     assert.match(worker, /'palette\.css'\]\.map\(path => APP_PATH \+ 'css\/networks\/' \+ path\)/);

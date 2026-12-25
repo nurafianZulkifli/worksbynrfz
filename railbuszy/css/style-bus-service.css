@@ -959,13 +959,6 @@ body.dark-mode .bus-stop-description {
     color: #ccc;
 }
 
-.loading-placeholder {
-    text-align: center;
-    padding: 2rem;
-    color: #666;
-    font-style: italic;
-}
-
 /* Remarks & Short Bus Service */
 .remarks-section,
 .short-bus-service,
@@ -1534,37 +1527,12 @@ body.dark-mode .info-item {
     margin: 0;
 }
 
-.loading-spinner {
-    display: inline-block;
-    width: 32px;
-    height: 32px;
-    color: #1f84a2;
-    box-sizing: border-box;
-    padding: 4px;
-    overflow: visible;
-}
-
-.loading-spinner circle {
-    fill: none;
-    stroke: currentColor;
-    cx: 50%;
-    cy: 50%;
-    r: 50%;
-    stroke-width: 11;
-    stroke-linecap: round;
-    transform-origin: center;
-}
-
 .direction-button {
     transition: all 0.3s ease-in-out;
 }
 
 .direction-button:hover {
     transform: translateY(-2px);
-}
-
-body.dark-mode .loading-spinner {
-    color: #1f84a2;
 }
 
 

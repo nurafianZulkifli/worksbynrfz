@@ -20,28 +20,7 @@ const highlightStop = getHighlightStopFromURL();
 
 // Get base path for the application
 function getBasePath() {
-    // If PWAConfig is available, use it
-    if (window.PWAConfig && window.PWAConfig.basePath) {
-        return window.PWAConfig.basePath;
-    }
-
-    // Otherwise, derive from the current pathname
-    // For GitHub Pages: /nrfz-dev/buszy/... -> /nrfz-dev/
-    // For local: /buszy/... -> /
-    const pathname = window.location.pathname;
-    const parts = pathname.split('/').filter(p => p); // Remove empty strings
-
-    // parts[0] should be the first directory level
-    // If parts[0] is 'buszy', we're at the root level (localhost)
-    // If parts[0] is something else and parts[1] is 'buszy', we're in a subdirectory (GitHub Pages)
-
-    if (parts.length >= 2 && parts[1] === 'buszy') {
-        // Format: /something/buszy/... -> /something/
-        return '/' + parts[0] + '/';
-    }
-
-    // For local or simple paths
-    return '/';
+    return new URL('./', window.location.href).href;
 }
 
 // Open route information in new tabs (LTG and SimplyGo)
@@ -163,7 +142,7 @@ async function loadBusServiceData() {
 async function loadLocalBusServiceData() {
     try {
         const basePath = getBasePath();
-        const jsonPath = basePath + 'buszy/json/bus-service-data.json';
+        const jsonPath = basePath + 'json/bus-service-data.json';
         console.log('Loading bus services from local JSON:', jsonPath);
         const response = await fetch(jsonPath);
         if (!response.ok) {
@@ -189,7 +168,7 @@ async function loadDestinationCodes() {
     
     try {
         const basePath = getBasePath();
-        const jsonPath = basePath + 'buszy/json/destination-codes.json';
+        const jsonPath = basePath + 'json/destination-codes.json';
         console.log('Loading destination codes from:', jsonPath);
         const response = await fetch(jsonPath);
         if (!response.ok) {
@@ -568,7 +547,7 @@ async function populateServiceData(serviceNumber, service) {
     }
 
     // Update page title
-    document.title = `Service ${service.n} | Buszy`;
+    document.title = `Service ${service.n} | Railbuszy`;
 
     // Service header
     document.getElementById('service-number').textContent = service.n;
@@ -642,14 +621,8 @@ async function populateServiceData(serviceNumber, service) {
 
         const stopsContainer = document.getElementById('stops-container');
         stopsContainer.innerHTML = `
-            <div class="loading-stops">
-                <svg class="loading-spinner" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="50" cy="50" r="45">
-                        <animateTransform attributeName="transform" type="rotate" values="-90;810" keyTimes="0;1" dur="2s" repeatCount="indefinite" />
-                        <animate attributeName="stroke-dashoffset" values="0%;0%;-157.080%" calcMode="spline" keySplines="0.61, 1, 0.88, 1; 0.12, 0, 0.39, 0" keyTimes="0;0.5;1" dur="2s" repeatCount="indefinite" />
-                        <animate attributeName="stroke-dasharray" values="0% 314.159%;157.080% 157.080%;0% 314.159%" calcMode="spline" keySplines="0.61, 1, 0.88, 1; 0.12, 0, 0.39, 0" keyTimes="0;0.5;1" dur="2s" repeatCount="indefinite" />
-                    </circle>
-                </svg>
+            <div class="loading-stops" role="status">
+                <span class="loader" aria-hidden="true"></span>
                 <p>Loading bus stops...</p>
             </div>
         `;
@@ -940,7 +913,7 @@ function renderFilteredStops(stops) {
     }
 
     const basePath = getBasePath();
-    const busIconPath = basePath + 'buszy/assets/bus-icon.png';
+    const busIconPath = basePath + 'assets/bus-icon.png';
     const currentServiceNo = getServiceNumberFromURL();
 
     let highlightedElement = null;

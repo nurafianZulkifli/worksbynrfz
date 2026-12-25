@@ -268,31 +268,6 @@ body.dark-mode .empty-state-placeholder p {
     padding: 40px 20px;
 }
 
-.spinner {
-    display: inline-block;
-    width: 42px;
-    height: 42px;
-    color: #0071c2;
-    box-sizing: border-box;
-    padding: 3px;
-    overflow: visible;
-}
-
-.spinner circle {
-    fill: none;
-    stroke: currentColor;
-    cx: 50%;
-    cy: 50%;
-    r: 50%;
-    stroke-width: 4;
-    stroke-linecap: round;
-    transform-origin: center;
-}
-
-body.dark-mode .spinner {
-    color: #4a90e2;
-}
-
 .search-container {
     position: relative;
 }

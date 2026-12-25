@@ -60,11 +60,7 @@
     }
 
     function getBasePath() {
-        if (window.PWAConfig && window.PWAConfig.basePath) return window.PWAConfig.basePath;
-        const pathname = window.location.pathname;
-        const parts = pathname.split('/').filter(p => p);
-        if (parts.length >= 2 && parts[1] === 'buszy') return '/' + parts[0] + '/';
-        return '/';
+        return new URL('./', window.location.href).href;
     }
 
     function synchronizeArrivalTime(data) {
@@ -263,7 +259,7 @@
         if (sessionStorage.__serviceTerminals) return JSON.parse(sessionStorage.__serviceTerminals);
         try {
             const basePath = getBasePath();
-            const jsonPath = basePath + 'buszy/json/bus-service-data.json';
+            const jsonPath = basePath + 'json/bus-service-data.json';
             const resp = await fetch(jsonPath);
             if (!resp.ok) return {};
             const services = await resp.json();

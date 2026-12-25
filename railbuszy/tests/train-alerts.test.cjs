@@ -131,8 +131,30 @@ test('preserves successful alerts through failed refreshes and clears them on a 
     assert.equal(app.warnings.length, 2);
     app.advance(5 * 60 * 1000);
     await flush();
-    assert.match(app.content.textContent, /No train service alerts/);
+    assert.match(app.content.textContent, /No alerts at the moment\./);
     assert.equal(app.content.children.length, 1);
+});
+
+test('an empty train feed uses the same no-alerts design as bus alerts', async () => {
+    for (const data of [{ value: [] }, { value: [alert(2, 'Bus services 8 are affected.')] }]) {
+        const app = setup({ fetch: async () => response(data) });
+        app.select();
+        assert.equal(app.content.children[0].className, 'train-alert-status');
+        assert.equal(app.content.children[0].textContent, 'Loading train service alerts...');
+        await flush();
+        const status = app.content.children[0];
+        assert.equal(status.tag, 'div');
+        assert.equal(status.className, 'no-alerts');
+        assert.equal(status.children[0].className, 'fa-regular fa-check-circle');
+        assert.equal(status.children[0].attrs['aria-hidden'], 'true');
+        assert.equal(status.textContent.trim(), 'No alerts at the moment.');
+        assert.equal(app.content.children.length, 1);
+        assert.equal(app.content.attrs['aria-busy'], 'false');
+    }
+    const busAlerts = fs.readFileSync(path.join(root, 'js', 'bs-alerts.js'), 'utf8');
+    assert.match(busAlerts, /class="no-alerts"[^>]*><i class="fa-regular fa-check-circle"><\/i>&nbsp;No alerts at the moment\./);
+    const css = fs.readFileSync(path.join(root, 'css', 'updates.css'), 'utf8');
+    assert.match(css, /body\.dark-mode \.no-alerts\s*\{[^}]*background-color:\s*#2b3e49/);
 });
 
 test('localhost fallback and stalled requests retain a retry path', async () => {
@@ -143,7 +165,7 @@ test('localhost fallback and stalled requests retain a retry path', async () => 
     app.select();
     await flush();
     assert.deepEqual(app.requests.map(request => request.url), ['http://localhost:3000/train-service-alerts', 'https://bat-lta-9eb7bbf231a2.herokuapp.com/train-service-alerts']);
-    assert.match(app.content.textContent, /No train service alerts/);
+    assert.match(app.content.textContent, /No alerts at the moment\./);
 
     const stalled = setup({ noAbort: true });
     stalled.select();
@@ -155,7 +177,7 @@ test('localhost fallback and stalled requests retain a retry path', async () => 
     assert.equal(stalled.requests.length, 2);
     stalled.requests[1].resolve(response({ value: [] }));
     await flush();
-    assert.match(stalled.content.textContent, /No train service alerts/);
+    assert.match(stalled.content.textContent, /No alerts at the moment\./);
 });
 
 test('reselecting restarts a stalled request and ignores a late response', async () => {
@@ -168,7 +190,7 @@ test('reselecting restarts a stalled request and ignores a late response', async
     await flush();
     app.requests[0].resolve(response({ value: alert(2, 'TEL major delay') }));
     await flush();
-    assert.match(app.content.textContent, /No train service alerts/);
+    assert.match(app.content.textContent, /No alerts at the moment\./);
     app.deselect();
     app.advance(5 * 60 * 1000);
     assert.equal(app.requests.length, 2);
@@ -181,7 +203,7 @@ test('reselecting restarts a stalled request and ignores a late response', async
 test('the updates page loads the shared indicator before train alerts and precaches both', () => {
     const $ = cheerio.load(fs.readFileSync(path.join(root, 'ann.html'), 'utf8'));
     const scripts = $('script[src]').toArray().map(el => $(el).attr('src'));
-    assert.ok(scripts.indexOf('js/alerts-indicator.js?v=20261223-3') < scripts.indexOf('js/train-alerts.js?v=20261223-3'));
+    assert.ok(scripts.indexOf('js/alerts-indicator.js?v=20261223-3') < scripts.indexOf('js/train-alerts.js?v=20261225-1'));
     assert.equal($('#train-alerts-last-updated').length, 1);
     assert.equal($('#train-alerts-last-updated').parent().attr('class'), 'ann-alerts-actions');
     assert.equal($('#alerts-last-updated-top').parent().attr('class'), 'ann-alerts-actions');
@@ -192,6 +214,6 @@ test('the updates page loads the shared indicator before train alerts and precac
     assert.match(css, /@media \(max-width: 768px\)\s*\{\s*\.page-title-wrapper \.ann-alerts-header\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
     assert.match(css, /\.ann-alerts-actions\s*\{[^}]*justify-content:\s*flex-end/);
     const serviceWorker = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
-    assert.match(serviceWorker, /js\/train-alerts\.js\?v=20261223-3/);
+    assert.match(serviceWorker, /js\/train-alerts\.js\?v=20261225-1/);
     assert.match(serviceWorker, /js\/alerts-indicator\.js\?v=20261223-3/);
 });

@@ -176,13 +176,13 @@ function updateHrefForDarkMode() {
     if (isDarkMode) {
         /* Banners */
         const imageName = 'hero-buszy-dark.png';
-        const imageUrl = new URL('../img/bg-img/' + imageName, window.location.href).href;
+        const imageUrl = new URL('./assets/' + imageName, window.location.href).href;
         aboutPage.style.backgroundImage = `url('${imageUrl}')`;
 
     } else {
         /* Banners */
         const imageName = 'hero-buszy.png';
-        const imageUrl = new URL('../img/bg-img/' + imageName, window.location.href).href;
+        const imageUrl = new URL('./assets/' + imageName, window.location.href).href;
         aboutPage.style.backgroundImage = `url('${imageUrl}')`;
     }
 

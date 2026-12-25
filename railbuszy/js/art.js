@@ -42,7 +42,7 @@ async function loadBusServiceTerminals() {
 
     try {
         const basePath = getBasePath();
-        const jsonPath = basePath + 'buszy/json/bus-service-data.json';
+        const jsonPath = basePath + 'json/bus-service-data.json';
         console.log('Loading bus service terminals from:', jsonPath);
         const response = await fetch(jsonPath);
         if (!response.ok) {
@@ -133,7 +133,7 @@ async function loadDestinationCodes() {
     
     try {
         const basePath = getBasePath();
-        const jsonPath = basePath + 'buszy/json/destination-codes.json';
+        const jsonPath = basePath + 'json/destination-codes.json';
         console.log('Loading destination codes from:', jsonPath);
         const response = await fetch(jsonPath);
         if (!response.ok) {
@@ -151,28 +151,7 @@ async function loadDestinationCodes() {
 
 // Get base path for the application
 function getBasePath() {
-    // If PWAConfig is available, use it
-    if (window.PWAConfig && window.PWAConfig.basePath) {
-        return window.PWAConfig.basePath;
-    }
-
-    // Otherwise, derive from the current pathname
-    // For GitHub Pages: /nrfz-dev/buszy/... -> /nrfz-dev/
-    // For local: /buszy/... -> /
-    const pathname = window.location.pathname;
-    const parts = pathname.split('/').filter(p => p); // Remove empty strings
-
-    // parts[0] should be the first directory level
-    // If parts[0] is 'buszy', we're at the root level (localhost)
-    // If parts[0] is something else and parts[1] is 'buszy', we're in a subdirectory (GitHub Pages)
-
-    if (parts.length >= 2 && parts[1] === 'buszy') {
-        // Format: /something/buszy/... -> /something/
-        return '/' + parts[0] + '/';
-    }
-
-    // For local or simple paths
-    return '/';
+    return new URL('./', window.location.href).href;
 }
 
 // ****************************
@@ -488,8 +467,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 // Update title with styled bus stop code and name
                 // Build correct image path for GitHub Pages and Heroku
-                const basePath = (window.PWAConfig ? window.PWAConfig.basePath : '/');
-                const busIconPath = basePath + 'buszy/assets/bus-icon.png';
+                const basePath = getBasePath();
+                const busIconPath = basePath + 'assets/bus-icon.png';
 
                 filterTitle.innerHTML = `
                     <div class="bus-stop-info">
@@ -507,8 +486,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const destCode = destinationCodes[busStopCode];
                     const description = typeof destCode === 'string' ? destCode : destCode.description;
                     console.log(`Using destination code for ${busStopCode}: ${description}`);
-                    const basePath = (window.PWAConfig ? window.PWAConfig.basePath : '/');
-                    const busIconPath = basePath + 'buszy/assets/bus-icon.png';
+                    const basePath = getBasePath();
+                    const busIconPath = basePath + 'assets/bus-icon.png';
                     
                     filterTitle.innerHTML = `
                         <div class="bus-stop-info">
@@ -642,7 +621,7 @@ async function loadBusServiceDataForDisplay() {
 
     try {
         const basePath = getBasePath();
-        const jsonPath = basePath + 'buszy/json/bus-service-data.json';
+        const jsonPath = basePath + 'json/bus-service-data.json';
         const response = await fetch(jsonPath);
         if (response.ok) {
             busServiceDataCache = await response.json();
@@ -776,7 +755,7 @@ async function fetchBusArrivals() {
         // Load custom destination code mappings
         try {
             const basePath = getBasePath();
-            const jsonPath = basePath + 'buszy/json/destination-codes.json';
+            const jsonPath = basePath + 'json/destination-codes.json';
             const response = await fetch(jsonPath);
             if (response.ok) {
                 customDestinationMap = await response.json();
@@ -1484,13 +1463,7 @@ async function fetchBusArrivals() {
                     <div class="col-12">
                         <div class="card">
                             <div class="card-body" style="text-align: center; padding-top: 0rem; padding-bottom: 0rem; display: flex; align-items: center; justify-content: center; gap: 1em;">
-                                <svg class="spinner" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="status">
-                                    <circle cx="50" cy="50" r="45">
-                                        <animateTransform attributeName="transform" type="rotate" values="-90;810" keyTimes="0;1" dur="2s" repeatCount="indefinite" />
-                                        <animate attributeName="stroke-dashoffset" values="0%;0%;-157.080%" calcMode="spline" keySplines="0.61, 1, 0.88, 1; 0.12, 0, 0.39, 0" keyTimes="0;0.5;1" dur="2s" repeatCount="indefinite" />
-                                        <animate attributeName="stroke-dasharray" values="0% 314.159%;157.080% 157.080%;0% 314.159%" calcMode="spline" keySplines="0.61, 1, 0.88, 1; 0.12, 0, 0.39, 0" keyTimes="0;0.5;1" dur="2s" repeatCount="indefinite" />
-                                    </circle>
-                                </svg>
+                                <span class="loader" role="status"></span>
                                 <p class="card-text" style="margin: 0;">Network Lost. Retrying...</p>
                             </div>
                         </div>
@@ -1920,13 +1893,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Function to update the loading message
     const updateLoadingMessage = () => {
         loadingMessageElement.innerHTML = `
-                <svg class="spinner" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="status" style="margin-right: 1em;">
-                    <circle cx="50" cy="50" r="45">
-                        <animateTransform attributeName="transform" type="rotate" values="-90;810" keyTimes="0;1" dur="2s" repeatCount="indefinite" />
-                        <animate attributeName="stroke-dashoffset" values="0%;0%;-157.080%" calcMode="spline" keySplines="0.61, 1, 0.88, 1; 0.12, 0, 0.39, 0" keyTimes="0;0.5;1" dur="2s" repeatCount="indefinite" />
-                        <animate attributeName="stroke-dasharray" values="0% 314.159%;157.080% 157.080%;0% 314.159%" calcMode="spline" keySplines="0.61, 1, 0.88, 1; 0.12, 0, 0.39, 0" keyTimes="0;0.5;1" dur="2s" repeatCount="indefinite" />
-                    </circle>
-                </svg>${loadingMessages[messageIndex]}
+                <span class="loader" role="status" style="margin-right: 1em;"></span>${loadingMessages[messageIndex]}
             `;
         messageIndex = (messageIndex + 1) % loadingMessages.length; // Cycle through messages
     };

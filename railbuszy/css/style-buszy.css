@@ -160,11 +160,11 @@ body.dark-mode #pwa-splash .splash-name {
     left: 0;
     right: 0;
     height: 50%;
-    background: url('../../img/bg-img/hero-buszy.png') center bottom / cover no-repeat;
+    background: url('../assets/hero-buszy.png') center bottom / cover no-repeat;
 }
 
 body.dark-mode #pwa-splash .splash-hero {
-    background-image: url('../../img/bg-img/hero-buszy-dark.png');
+    background-image: url('../assets/hero-buszy-dark.png');
 }
 
 /* Scroll margin for anchor links */
@@ -703,27 +703,71 @@ body.drag-mode .list-group-item:not(.drag-selected) {
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.spinner,
-.spinner-border {
-    display: inline-block;
-    width: 32px;
-    height: 32px;
-    color: #1f84a2;
-    box-sizing: border-box;
-    padding: 3px;
-    overflow: visible;
+/* Spinner animation */
+
+.loader,
+.loader:before,
+.loader:after {
+  border-radius: 50%;
+  width: 2.5em;
+  height: 2.5em;
+  animation-fill-mode: both;
+  animation: bblFadInOut 1.8s infinite ease-in-out;
 }
 
-.spinner circle,
-.spinner-border circle {
-    fill: none;
-    stroke: currentColor;
-    cx: 50%;
-    cy: 50%;
-    r: 50%;
-    stroke-width: 11;
-    stroke-linecap: round;
-    transform-origin: center;
+.loader {
+  --color-1: #fff;
+  --size: 1px;
+
+  display: inline-block;
+  flex-shrink: 0;
+  margin-inline: 3em;
+  color: var(--color-1);
+  font-size: calc(4 * var(--size));
+  position: relative;
+  top: -2.5em;
+  text-indent: -9999em;
+  transform: translateZ(0);
+  animation-delay: -0.16s;
+}
+
+body:not(.dark-mode) .loader {
+  --color-1: #1f84a2;
+}
+
+.loader:before,
+.loader:after {
+  content: '';
+  position: absolute;
+  top: 0;
+}
+
+.loader:before {
+  left: -3.5em;
+  animation-delay: -0.32s;
+}
+
+.loader:after {
+  left: 3.5em;
+}
+
+@keyframes bblFadInOut {
+  0%,
+  80%,
+  100% {
+    box-shadow: 0 2.5em 0 -1.3em;
+  }
+  40% {
+    box-shadow: 0 2.5em 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader,
+  .loader:before,
+  .loader:after {
+    animation: none;
+  }
 }
 
 .pagination-buttons {

@@ -232,12 +232,10 @@
     <script src="../js/utils.js"></script>
     <script src="../js/pwa-config.js"></script>
     <script>
-        // Fix image paths for GitHub Pages and Heroku compatibility
         document.addEventListener('DOMContentLoaded', () => {
             const busIconImg = document.querySelector('.bus-icon-img');
-            if (busIconImg && window.PWAConfig) {
-                const basePath = window.PWAConfig.basePath;
-                busIconImg.src = basePath + 'buszy/assets/bus-icon.png';
+            if (busIconImg) {
+                busIconImg.src = './assets/bus-icon.png';
             }
         });
     </script>

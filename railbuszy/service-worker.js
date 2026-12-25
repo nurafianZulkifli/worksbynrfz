@@ -10,7 +10,7 @@ const BASE_PATH = new URL('../', self.registration.scope).pathname;
 
 // Default cache version (fallback if version.json is unavailable)
 let CACHE_VERSION = 'v6.0.6';
-let CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-18`;
+let CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-20`;
 
 // Fetch version from version.json
 async function loadCacheVersion() {
@@ -21,7 +21,7 @@ async function loadCacheVersion() {
       const data = await response.json();
       const version = data.buszy || '4.5.2';
       CACHE_VERSION = `v${version}`;
-      CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-18`;
+      CACHE_NAME = `railbuszy-cache-${CACHE_VERSION}-20`;
       console.log('[Buszy SW] Cache version loaded:', CACHE_VERSION);
     }
   } catch (error) {
@@ -52,6 +52,7 @@ const STATIC_ASSETS = [
   
   // Buszy styles
   APP_PATH + 'css/style-buszy.css',
+  APP_PATH + 'css/style-buszy.css?v=20261225-1',
   APP_PATH + 'css/style-buszy.css?v=20261223-1',
   APP_PATH + 'css/style-buszy.css?v=20261222-2',
   APP_PATH + 'css/style-buszy.css?v=20261222-1',
@@ -82,7 +83,7 @@ const STATIC_ASSETS = [
   APP_PATH + 'js/ann.js?v=20261223-4',
   APP_PATH + 'js/ann.js?v=20261223-2',
   APP_PATH + 'js/bs-alerts.js?v=20261223-2',
-  APP_PATH + 'js/train-alerts.js?v=20261223-3',
+  APP_PATH + 'js/train-alerts.js?v=20261225-1',
   APP_PATH + 'js/alerts-indicator.js?v=20261223-3',
   APP_PATH + 'js/art.js',
   APP_PATH + 'js/shared-arrivals.js',
@@ -110,15 +111,19 @@ const STATIC_ASSETS = [
   APP_PATH + 'buszy-subp.js',
   APP_PATH + 'buszy-subp.js?v=20261220-4',
 
-  // RailBuddy content shared by the ported pages
+  // Rail content shared by the ported pages
   ...['style-tdt.css', 'ann.css', 'fl-train.css']
-    .map(path => buildPath('rail-buddy/css/' + path)),
+    .map(path => APP_PATH + 'css/' + path),
   ...['hist.js', 'delays-bar-chart.js', 'mrt-mkbf-line-chart.js', 'lrt-mkbf-line-chart.js', 'sysMap.js',
-    'ann.js', 'ann-indicator.js', 'ft-lt.js', 'haptic.js', 'menu.js', 'pull-to-refresh.js'].map(path => buildPath('rail-buddy/js/' + path)),
-  buildPath('rail-buddy/tdt-subp.js'),
-  buildPath('rail-buddy/assets/chimes/chimes.js'),
-  ...['bp.png', 'ccl.png', 'dtl.png', 'ewl.png', 'nel.png', 'nsl.png', 'pg.png', 'sk.png', 'tel.png'].map(path => buildPath('rail-buddy/assets/networks/' + path)),
-  ...['system-map-lta.png', 'system-map-lta-dark.png', 'system-map-lta.pdf', 'system-map-lta-dark.pdf'].map(path => buildPath('rail-buddy/assets/' + path)),
+    'rail-ann.js', 'rail-ann-indicator.js', 'ft-lt.js', 'rail-haptic.js', 'rail-menu.js', 'rail-pull-to-refresh.js'].map(path => APP_PATH + 'js/' + path),
+  APP_PATH + 'tdt-subp.js',
+  APP_PATH + 'assets/chimes/chimes.js',
+  ...['BP_Chime.wav', 'CCL_Chime A_V2.wav', 'CCL_Chime B_V2.wav', 'EWL_Chime A_V2.wav', 'EWL_Chime B_V2.wav',
+    'NSL_Chime A_V2.wav', 'NSL_Chime B_V2.wav'].map(path => APP_PATH + 'assets/chimes/' + path),
+  ...['bp.png', 'ccl.png', 'dtl.png', 'ewl.png', 'nel.png', 'nsl.png', 'pg.png', 'sk.png', 'tel.png'].map(path => APP_PATH + 'assets/networks/' + path),
+  ...['system-map-lta.png', 'system-map-lta-dark.png', 'system-map-lta.pdf', 'system-map-lta-dark.pdf',
+    'stl.png', 'sbstl.png', 'hero-buszy.png', 'hero-buszy-dark.png', 'hero-railbuddy.png',
+    'hero-railbuddy-dark.png'].map(path => APP_PATH + 'assets/' + path),
   
   // Shared utilities
   buildPath('js/utils.js'),
@@ -261,7 +266,7 @@ self.addEventListener('fetch', event => {
 
 // Determine if URL should be cached
 function shouldCache(url) {
-  const cacheableExtensions = ['.js', '.css', '.png', '.jpg', '.jpeg', '.svg', '.gif', '.json'];
+  const cacheableExtensions = ['.js', '.css', '.png', '.jpg', '.jpeg', '.svg', '.gif', '.json', '.pdf', '.wav'];
   return cacheableExtensions.some(ext => url.endsWith(ext)) || url.endsWith('/');
 }
 
