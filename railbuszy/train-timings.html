@@ -3,11 +3,15 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="description" content="Scheduled train timings for Singapore MRT and LRT stations">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover">
+    <style id="railbuszy-early-colors">html{background:#f5faff;color-scheme:light}html.light-mode{background:#f5faff;color-scheme:light}html.dark-mode{background:#0f222c;color-scheme:dark}html body{background-color:inherit!important}@media(prefers-color-scheme:dark){html:not(.light-mode){background:#0f222c;color-scheme:dark}}</style>
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#f5faff" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0f222c" media="(prefers-color-scheme: dark)">
+    <script id="railbuszy-early-theme">
+        (function(){var r=document.documentElement,p=localStorage.getItem('theme-preference')||'system',d=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches),m=d?'dark':'light',c=d?'#0f222c':'#f5faff';r.style.colorScheme=m;r.classList.toggle('dark-mode',d);r.classList.toggle('light-mode',!d);document.querySelector('meta[name="color-scheme"]').content=m;var t=document.querySelectorAll('meta[name="theme-color"]');t[0].removeAttribute('media');t[0].content=c;for(var i=1;i<t.length;i++)t[i].remove();var s=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(s)s.content=d?'black-translucent':'default';var o=new MutationObserver(function(){if(document.body){document.body.style.colorScheme=m;document.body.classList.toggle('dark-mode',d);o.disconnect();}});o.observe(r,{childList:true});})();
+    </script>
+    <meta name="description" content="Scheduled train timings for Singapore MRT and LRT stations">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover">
     <script src="./js/browser-theme.js"></script>
     <title>Train Timings | RailBuszy</title>
 
