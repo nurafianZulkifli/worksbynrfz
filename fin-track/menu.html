@@ -245,32 +245,17 @@
         <script src="../js/ios-pwa-warning.js"></script>
 
         <script>
-            // Randomize Other Apps section
+            // Other Apps section
             document.addEventListener('DOMContentLoaded', function () {
-                const apps = [
-                    {
-                        name: 'Buszy',
-                        href: '../buszy/index.html',
-                        icon: '../buszy/assets/icon-512.png'
-                    },
-                    {
-                        name: 'RailBuddy',
-                        href: '../rail-buddy/index.html',
-                        icon: '../rail-buddy/assets/icon-512.png'
-                    }
-                ];
-
-                const randomApp = apps[Math.floor(Math.random() * apps.length)];
-
                 const appLink = document.getElementById('appLink');
                 const appIcon = document.getElementById('appIcon');
                 const appName = document.getElementById('appName');
 
                 if (appLink && appIcon && appName) {
-                    appLink.href = randomApp.href;
-                    appIcon.src = randomApp.icon;
-                    appIcon.alt = randomApp.name;
-                    appName.textContent = randomApp.name;
+                    appLink.href = '../railbuszy/';
+                    appIcon.src = '../railbuszy/assets/icon-512.png';
+                    appIcon.alt = 'Railbuszy';
+                    appName.textContent = 'Railbuszy';
                 }
             });
         </script>

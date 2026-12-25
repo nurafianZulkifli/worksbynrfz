@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Page not found | Works by NRFZ</title>
+    <script>
+        (function () {
+            var base = /^\/nrfz-dev\//i.test(location.pathname) ? '/nrfz-dev/' : '/';
+            var home = document.createElement('a');
+            home.id = 'legacy-home';
+            home.href = base + 'railbuszy/';
+            var script = document.createElement('script');
+            script.src = base + 'js/legacy-redirect.js';
+            script.onload = function () {
+                var target = window.RailbuszyLegacyRedirect.resolve(location.pathname, location.search, location.hash);
+                if (target) {
+                    location.replace(target);
+                } else {
+                    var link = document.getElementById('legacy-home');
+                    if (link) link.href = base;
+                }
+            };
+            document.head.appendChild(script);
+            document.addEventListener('DOMContentLoaded', function () {
+                var link = document.getElementById('legacy-home');
+                if (link && /\/(?:buszy|railbuddy|rail-buddy)(?:\/|\.html$|$)/i.test(location.pathname)) {
+                    link.href = home.href;
+                    link.textContent = 'Continue to Railbuszy';
+                } else if (link) {
+                    link.href = base;
+                }
+            });
+        })();
+    </script>
+</head>
+<body>
+    <h1>Page not found</h1>
+    <p><a id="legacy-home" href="/">Return to Works by NRFZ</a></p>
+</body>
+</html>

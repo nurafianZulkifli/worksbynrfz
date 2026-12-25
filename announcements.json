@@ -5,7 +5,7 @@
     "audiences": ["buszy"],
     "date": "2026-10-12",
     "dateLabel": "12 Oct 2026",
-    "href": "../buszy/settings.html#refetch-stops",
+    "href": "../railbuszy/settings.html#refetch-stops",
     "icon": "fa-regular fa-thumbtack",
     "title": "Bus Stop Description Changes - October 2026",
     "body": "A few Bus Stop Descriptions (Names) have been updated in October 2026. Do head over to Settings and re-fetch your bus stop data to get the most up to date information."
