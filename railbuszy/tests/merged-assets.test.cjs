@@ -50,7 +50,8 @@ test('bus data and icons resolve under Railbuszy and the loader replaces old spi
     for (const file of ['js/abs.js', 'js/art.js', 'js/asvc.js', 'js/nbs.js', 'js/where-am-i.js',
         'js/bus-service.js', 'js/fl-bus.js', 'abs.html', 'art.html', 'ann.html', 'index.html', 'bus-service.html']) {
         const source = fs.readFileSync(appFile(file), 'utf8');
-        assert.match(source, /class="loader"/, file);
+        if (file === 'js/asvc.js') assert.match(source, /getElementById\('services-loading-text'\)/, file);
+        else assert.match(source, /class="loader"/, file);
         assert.doesNotMatch(source, /class="(?:spinner|spinner-dots|loading-spinner)"/, file);
     }
     const busService = cheerio.load(fs.readFileSync(appFile('bus-service.html'), 'utf8'));
@@ -152,4 +153,74 @@ test('arrival loading keeps dots clear of the text and stops rotating after arri
     tick();
     assert.equal(cleared, 1);
     assert.equal(text.textContent, 'Fetching All Bus Stop Data...');
+});
+
+test('bus services and service detail loading keep the dots clear of their text', async () => {
+    const puppeteer = require('puppeteer');
+    const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+    try {
+        for (const [pageName, selector, style] of [
+            ['abs.html', '#loading-message', 'css/abs.css'],
+            ['bus-service.html', '.loading-stops', 'css/style-bus-service.css']
+        ]) {
+            const $ = cheerio.load(fs.readFileSync(appFile(pageName), 'utf8'));
+            const markup = $(selector).prop('outerHTML');
+            assert.equal($(selector).attr('role'), 'status');
+            assert.equal($(selector).find('.loader').attr('aria-hidden'), 'true');
+            const page = await browser.newPage();
+            await page.setViewport({ width: 360, height: 700 });
+            await page.setContent(`<div style="width:360px">${markup}</div>`);
+            await page.addStyleTag({ content: fs.readFileSync(appFile('css/style-buszy.css'), 'utf8') });
+            await page.addStyleTag({ content: fs.readFileSync(appFile(style), 'utf8') });
+            const spacing = await page.$eval(selector, element => {
+                const loader = element.querySelector('.loader');
+                const text = element.querySelector('p, #services-loading-text');
+                const size = parseFloat(getComputedStyle(loader).fontSize);
+                const rightDot = loader.getBoundingClientRect().left + 6 * size;
+                return {
+                    margin: getComputedStyle(loader).marginRight,
+                    dotToText: text.getBoundingClientRect().left - rightDot
+                };
+            });
+            assert.equal(spacing.margin, '24px', pageName);
+            assert.ok(spacing.dotToText >= 20, `${pageName}: ${spacing.dotToText}px`);
+            await page.close();
+        }
+    } finally {
+        await browser.close();
+    }
+});
+
+test('bus services rotates only its text and stops when loading is hidden or replaced', () => {
+    const vm = require('node:vm');
+    const source = fs.readFileSync(appFile('js/asvc.js'), 'utf8');
+    const rotation = source.slice(source.indexOf('// :: Loading Messages Rotation'), source.indexOf('// :: Mobile Swipe Navigation for Tabs'));
+    const text = { textContent: 'Loading Bus Services...', isConnected: true };
+    const message = { isConnected: true, style: { display: 'flex' } };
+    let ready;
+    let tick;
+    let cleared;
+    const document = {
+        addEventListener(name, callback) { if (name === 'DOMContentLoaded') ready = callback; },
+        getElementById(id) { return id === 'loading-message' ? message : id === 'services-loading-text' ? text : null; }
+    };
+    vm.runInNewContext(rotation, {
+        document,
+        setInterval(callback, delay) { assert.equal(delay, 4000); tick = callback; return 1; },
+        clearInterval(id) { cleared = id; }
+    });
+    ready();
+    assert.equal(text.textContent, 'Loading Bus Services...');
+    tick();
+    assert.equal(text.textContent, 'Fetching service data...');
+    tick();
+    assert.equal(text.textContent, 'Preparing routes...');
+    message.style.display = 'none';
+    tick();
+    assert.equal(cleared, 1);
+    assert.equal(text.textContent, 'Preparing routes...');
+    message.style.display = 'flex';
+    text.isConnected = false;
+    tick();
+    assert.equal(text.textContent, 'Preparing routes...');
 });

@@ -419,22 +419,19 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     const loadingMessageElement = document.getElementById('loading-message');
-    if (!loadingMessageElement) return;
-    let messageIndex = 0;
-
-    // Function to update the loading message
-    const updateLoadingMessage = () => {
-        loadingMessageElement.innerHTML = `
-                <span class="loader" role="status" style="margin-right: 1em;"></span>${loadingMessages[messageIndex]}
-            `;
-        messageIndex = (messageIndex + 1) % loadingMessages.length;
-    };
-
-    // Show the first message immediately
-    updateLoadingMessage();
+    const loadingText = document.getElementById('services-loading-text');
+    if (!loadingMessageElement || !loadingText) return;
+    let messageIndex = 1;
 
     // Change the message every 4 seconds
-    setInterval(updateLoadingMessage, 4000);
+    const timer = setInterval(() => {
+        if (!loadingMessageElement.isConnected || loadingMessageElement.style.display === 'none' || !loadingText.isConnected) {
+            clearInterval(timer);
+            return;
+        }
+        loadingText.textContent = loadingMessages[messageIndex];
+        messageIndex = (messageIndex + 1) % loadingMessages.length;
+    }, 4000);
 });
 
 // ****************************

@@ -7,6 +7,18 @@
     display: none;
 }
 
+#loading-message {
+    gap: 10px;
+}
+
+#loading-message .loader {
+    margin-right: 24px;
+}
+
+#services-loading-text {
+    min-width: 0;
+}
+
 .bus-stop-code {
     display: inline-flex;
     align-items: center;

@@ -1527,6 +1527,10 @@ body.dark-mode .info-item {
     margin: 0;
 }
 
+.loading-stops .loader {
+    margin-right: 24px;
+}
+
 .direction-button {
     transition: all 0.3s ease-in-out;
 }
